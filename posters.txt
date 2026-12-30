@@ -1,6 +1,6 @@
 # name | text on the plate (empty = leave as it is) | on or off | number of pictures | places on the sheets, or full
 seconds | 8
-brightness | 73
+brightness | 100
 glitch | 100
 recheck | 30
 version | e8dfb9edc478

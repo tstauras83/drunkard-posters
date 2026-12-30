@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<!-- The page may only talk to GitHub and your poster page, so the key can't be sent anywhere else.
+     A page on your own domain needs that domain added after github.io below. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data: https://*.github.io; connect-src 'self' blob: data: https://api.github.com https://*.github.io; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poster manager</title>
+<style>
+  body { margin:0; padding:24px; background:#100d1a; color:#eee; font:15px system-ui, "Microsoft YaHei", sans-serif; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  p { color:#a9a3bd; margin:4px 0 16px; }
+  input[type=text], input[type=password] { background:#1c1830; color:#eee; border:1px solid #3a3358; border-radius:6px; padding:7px 9px; font:inherit; }
+  button { background:#2a2446; color:#eee; border:1px solid #4a4270; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button.main { background:#c236c9; border-color:#c236c9; font-weight:600; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+  #address, #token, #password, #note { flex:1; min-width:280px; }
+  #grid h2 { font-size:17px; margin:18px 0 8px; }
+  .group { display:grid; grid-template-columns:repeat(5, minmax(150px, 1fr)); gap:16px; }
+  .card { background:#17132a; border:1px solid #2e2848; border-radius:10px; padding:10px; }
+  .card.changed { border-color:#35e0e0; }
+  .pic { aspect-ratio:2/3; background:#0b0912 center/cover no-repeat; border:1px dashed #4a4270; border-radius:6px; display:flex; align-items:center; justify-content:center; text-align:center; color:#7d769a; cursor:pointer; }
+  .card.over .pic { border-color:#35e0e0; }
+  .card.off .pic { opacity:.35; }
+  .card input[type=text] { width:100%; box-sizing:border-box; margin-top:8px; }
+  .row { display:flex; justify-content:space-between; margin-top:8px; }
+  .strip, .tools { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+  .strip button, .tools button { padding:3px 9px; font-size:13px; }
+  .strip button.current { background:#c236c9; border-color:#c236c9; }
+  button:disabled { opacity:.4; cursor:default; }
+  input[type=number] { width:70px; background:#1c1830; color:#eee; border:1px solid #3a3358; border-radius:6px; padding:7px 9px; font:inherit; }
+  .card > label { display:block; margin-top:8px; }
+  @media (max-width:900px) { .group { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
+  @media (max-width:700px) {
+    body { padding:12px; }
+    .group { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+    .card { padding:7px; min-width:0; }
+    input[type=text], input[type=password], input[type=number] { font-size:16px; box-sizing:border-box; }
+    #address, #repo, #token, #password, #note { flex:1 1 100%; min-width:0; }
+    input[type=range] { max-width:45vw; vertical-align:middle; }
+    button { padding:10px 12px; }
+    .strip button, .tools button { padding:8px 10px; }
+    .row { flex-wrap:wrap; gap:6px; }
+    input[type=checkbox] { width:18px; height:18px; vertical-align:middle; }
+    #status { position:sticky; top:0; background:#100d1a; padding:6px 0; z-index:1; }
+  }
+  #login { display:flex; flex-direction:column; gap:10px; max-width:340px; }
+  #login[hidden] { display:none; }
+  #loginPassword { font-size:16px; }
+  body.locked > :not(h1):not(#login):not(script) { display:none; }
+  body.online #token, body.online #password, body.online #rememberLabel { display:none; }
+  #status { min-height:20px; margin:12px 0; }
+</style>
+</head>
+<body>
+<h1>Poster manager</h1>
+<form id="login" hidden="">
+  <div id="loginText">Password</div>
+  <input type="password" id="loginPassword" autocomplete="current-password">
+  <button class="main">Log in</button>
+</form>
+<p>Tap a frame to choose a picture (or drop one on it), add more with <b>+ Add</b> to have them take turns, then press <b>Upload to GitHub</b>. The first time, paste your GitHub key below.</p>
+<div class="bar">
+  <input type="text" id="address" placeholder="https://YOUR-NAME.github.io/posters/">
+  <button id="load">Load from page</button>
+  <button id="add">Add a frame</button>
+  <button id="upload" class="main">Upload to GitHub</button>
+  <button id="save">Download changes</button>
+</div>
+<div class="bar">
+  <input type="text" id="repo" placeholder="GitHub repository: name/repository">
+  <input type="password" id="token" placeholder="GitHub key (starts with github_pat_)" autocomplete="off">
+  <label id="rememberLabel"><input type="checkbox" id="remember"> Remember the key on this device</label>
+  <input type="password" id="password" placeholder="Set or change the online password (16+ characters)" autocomplete="new-password">
+</div>
+<div class="bar">
+  <label>Seconds per picture <input type="number" id="seconds" value="8" min="3" max="600"></label>
+  <label>World checks for changes every <input type="number" id="recheck" value="30" min="30" max="3600"> s</label>
+  <label>Brightness <input type="range" id="brightness" min="20" max="150" value="80"> <output id="brightnessOut"></output></label>
+  <label>Glitch <input type="range" id="glitch" min="0" max="200" value="100"> <output id="glitchOut"></output></label>
+  <input type="text" id="note" placeholder="What changed (optional; filled in for you if empty)">
+</div>
+<div id="status"></div>
+<div id="grid"></div>
+<input type="file" id="file" accept="image/*" hidden="">
+
+<script>
+// the page as it arrived, so the copy on your PC can publish it next to the posters
+const PAGE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML + "\n";
+const LOCKED = "CzOIgRYMda87Io1HkjoA1zR4cLzpFsNc8AKvuDtvPi4Kk4wBw28nx8z8MpwYQTkdomncYgomytOYEvsLrSAj99IU1ndorOiaJvLNaSEtQKSbqEm7/ddP8XcXz7Zz0ELFkCS6zTJ0MxX5VsGw7YF2u0DKT2H427LVT4/iRWS++s1nNAQ8Q53lytQ="; //locked
+// the GitHub key scrambled with the password; only the published copy has it
+async function passwordKey(password, salt) {
+  const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" }, raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function lock(text, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await passwordKey(password, salt), new TextEncoder().encode(text));
+  return btoa(String.fromCharCode(...salt, ...iv, ...new Uint8Array(data)));
+}
+async function unlock(blob, password) {
+  const bytes = Uint8Array.from(atob(blob), c => c.charCodeAt(0));
+  const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(16, 28) }, await passwordKey(password, bytes.slice(0, 16)), bytes.slice(28));
+  return new TextDecoder().decode(data);
+}
+let loadedList = null;   // posters.txt as last read, to notice someone else's upload
+const tidy = text => text.replace(/\r/g, "").trim();
+const DEFAULT_ADDRESS = "https://tstauras83.github.io/drunkard-posters/";
+const WIDTH = 768, HEIGHT = 1152, MAX_PICS = 8;
+const picture = slot => ({ blob: null, source: null, turn: 0, whole: false, preview: "", missing: false, name: "", slot });
+const $ = id => document.getElementById(id);
+let frames = [], picking = null;
+
+const say = text => $("status").textContent = text;
+const base = () => $("address").value.trim().replace(/\/*$/, "/");
+
+let version = "";   // changes when pictures do, so the world knows to load them again
+function parse(text) {
+  version = "";
+  const out = [];
+  for (const line of text.replace(/^\uFEFF/, "").split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"))) {
+    const [file = "", plate = "", state = "on", count = "1", place = ""] = line.split("|").map(x => x.trim());
+    const setting = file.toLowerCase();
+    if (setting === "version") { version = plate; continue; }
+    if (setting === "recheck" || setting === "seconds" || setting === "brightness" || setting === "glitch") { if (plate !== "") $(setting).value = parseInt(plate) || 0; continue; }
+    if (setting === "text") {   // text | frame | picture number | name
+      const owner = out.find(f => f.name === plate.toLowerCase()), p = owner && owner.pics[parseInt(state) - 1];
+      if (p) { p.name = count; owner.was = snapshot(owner); }
+      continue;
+    }
+    const png = /\.png$/i.test(file);
+    const places = place === "full" ? [] : place.split(",");
+    const n = Math.min(Math.max(parseInt(count) || 1, 1), MAX_PICS);
+    const pics = Array.from({ length: n }, (_, i) => picture(/^\s*\d+\s*$/.test(places[i] || "") ? +places[i] : null));
+    const f = { name: file.replace(/\.(png|jpg)$/i, "").toLowerCase(), png, plate, on: state.toLowerCase() !== "off",
+      full: place === "full", pics, shown: 0 };
+    f.was = snapshot(f);
+    out.push(f);
+  }
+  return out;
+}
+
+/* The names of the second and later pictures, numbered like the places they were given */
+const nameLines = () => frames.flatMap(f => {
+  const placed = f.pics.filter(p => p.slot !== null);
+  return f.pics.map((p, i) => i && p.name ? `text | ${f.name} | ${(p.slot === null ? i : placed.indexOf(p)) + 1} | ${p.name}` : "").filter(x => x);
+});
+const look = () => [seconds(), $("recheck").value, $("brightness").value, $("glitch").value].join();
+let lookWas = "";
+const GROUPS = { ad: "Left side", admin: "Right side" };
+const groupOf = f => f.name.replace(/[\d_.]+$/, "");
+
+const seconds = () => Math.max(parseInt($("seconds").value) || 8, 3);
+const fileName = (f, i) => i === 0 ? f.name + (f.png && !f.pics[0].blob ? ".png" : ".jpg") : f.name + "_" + (i + 1) + ".jpg";
+
+function listText() {
+  return "# name | text on the plate (empty = leave as it is) | on or off | number of pictures | places on the sheets, or full\n" +
+    "seconds | " + seconds() + "\nbrightness | " + $("brightness").value + "\nglitch | " + $("glitch").value +
+    "\nrecheck | " + Math.max(parseInt($("recheck").value) || 300, 30) + "\nversion | " + version + "\n" +
+    frames.map(f => `${f.name}${f.png && !f.pics[0].blob ? ".png" : ""} | ${f.plate} | ${f.on ? "on" : "off"} | ${f.pics.length} | ` +
+      (f.full && f.pics.length === 1 ? "full" : f.pics.filter(p => p.slot !== null).map(p => p.slot).join(","))).concat(nameLines()).join("\n") + "\n";
+}
+
+async function load() {
+  if (!$("address").value.trim()) return say("Type your page address first.");
+  localStorage.setItem("posterAddress", $("address").value.trim());
+  say("Loading…");
+  try {
+    // with a key, read straight from GitHub: the page itself can be a few minutes behind
+    const direct = repo() && $("token").value.trim();
+    const answer = direct
+      ? await fetch("https://api.github.com/repos/" + repo() + "/contents/posters.txt", { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } })
+      : await fetch(base() + "posters.txt?" + Date.now());
+    if (!answer.ok) throw new Error(answer.status);
+    const text = await answer.text();
+    loadedList = tidy(text);
+    frames = parse(text);
+    lookWas = look();
+    for (const f of frames) f.pics.forEach((p, i) => { p.preview = base() + fileName(f, i) + "?" + Date.now(); const t = new Image(); t.onerror = () => { p.missing = true; draw(); }; t.src = p.preview; });
+    say("Loaded " + frames.length + " frames.");
+  } catch (e) {
+    say("Couldn't load posters.txt from that address.");
+  }
+  draw();
+}
+
+/* Fills the 2:3 frame (cutting off what sticks out), or shows the whole picture with black around it */
+async function render(source, turn, whole) {
+  const picture = await createImageBitmap(source);
+  const sideways = turn % 2 === 1;
+  const w = sideways ? picture.height : picture.width, h = sideways ? picture.width : picture.height;
+  const canvas = Object.assign(document.createElement("canvas"), { width: WIDTH, height: HEIGHT });
+  const g = canvas.getContext("2d");
+  const s = (whole ? Math.min : Math.max)(WIDTH / w, HEIGHT / h);
+  g.fillStyle = "#000"; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.imageSmoothingQuality = "high";
+  g.translate(WIDTH / 2, HEIGHT / 2);
+  g.rotate(turn * Math.PI / 2);
+  g.drawImage(picture, -picture.width * s / 2, -picture.height * s / 2, picture.width * s, picture.height * s);
+  return new Promise(done => canvas.toBlob(done, "image/jpeg", 0.9));
+}
+
+async function redo(f, p) {
+  p.blob = await render(p.source, p.turn, p.whole);
+  p.preview = URL.createObjectURL(p.blob);
+}
+
+/* Puts files into the frame: the first replaces the shown picture unless adding, the rest are added */
+async function setPictures(f, files, adding) {
+  let added = 0;
+  for (const file of files) {
+    const empty = f.pics.length === 1 && !f.pics[0].blob && (f.pics[0].missing || !f.pics[0].preview);
+    let i = !adding && !added ? f.shown : empty ? 0 : f.pics.length;
+    if (i >= MAX_PICS) { say("A poster holds up to " + MAX_PICS + " pictures."); break; }
+    const p = picture(f.pics[i] ? f.pics[i].slot : null);
+    p.source = file;
+    try { await redo(f, p); } catch (e) { say("That file isn't a picture I can read."); continue; }
+    f.pics[i] = p;
+    f.shown = i;
+    added++;
+  }
+  if (!added) return draw();
+  f.on = true;
+  say(f.name + " is ready.");
+  draw();
+}
+
+/* Turn or re-fit the shown picture; one already on the page is fetched first */
+async function change(f, turn, whole) {
+  const p = f.pics[f.shown];
+  try {
+    if (!p.source) p.source = await pictureOf(f, f.shown);
+    if (!p.source) return say("This frame has no picture yet.");
+    p.turn = (p.turn + turn) % 4;
+    p.whole = whole;
+    await redo(f, p);
+  } catch (e) { return say("Couldn't read that picture."); }
+  draw();
+}
+
+/* The files after the removed one move down a number, so they are uploaded again */
+async function removePicture(f) {
+  // the only picture: the frame goes back to the world's own poster, and its file is deleted on upload
+  if (f.pics.length === 1) {
+    f.pics = [picture(null)]; f.shown = 0; f.png = false; f.on = false; f.cleared = true;
+    say(f.name + " is empty. Press Upload to remove it from your page.");
+    return draw();
+  }
+  try {
+    for (let i = f.shown + 1; i < f.pics.length; i++) {
+      const p = f.pics[i];
+      if (!p.blob) { const old = await pictureOf(f, i); if (old) { p.source = old; await redo(f, p); } }
+    }
+  } catch (e) { return say("Couldn't read the other pictures, so nothing was removed."); }
+  if (f.shown === 0 && f.pics[1].name) f.plate = f.pics[1].name;
+  f.pics.splice(f.shown, 1);
+  if (f.shown === 0) f.png = false;
+  f.shown = Math.max(f.shown - 1, 0);
+  draw();
+}
+
+function showSliders() {
+  for (const id of ["brightness", "glitch"]) $(id + "Out").textContent = $(id).value + "%";
+}
+$("brightness").oninput = $("glitch").oninput = showSliders;
+showSliders();
+
+function draw() {
+  showSliders();
+  $("grid").textContent = "";
+  const groups = new Map(Object.keys(GROUPS).map(k => [k, []]));
+  for (const f of frames) { const k = groupOf(f); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
+  for (const [key, members] of groups) {
+    if (!members.length) continue;
+    const row = Object.assign(document.createElement("div"), { className: "group" });
+    $("grid").append(Object.assign(document.createElement("h2"), { textContent: GROUPS[key] || key }), row);
+    for (const f of members) {
+    const card = document.createElement("div");
+    card.className = "card" + (f.on ? "" : " off") + (f.pics.some(p => p.blob) ? " changed" : "");
+    card.innerHTML = '<div class="pic">Drop picture<br>here</div><div class="strip"></div>' +
+      '<div class="tools"><button class="turn" title="Turn a quarter to the right">⟳ Rotate</button>' +
+      '<button class="remove" title="Remove the shown picture">Remove</button></div>' +
+      '<label title="Show all of it, with black around it, instead of cutting the edges"><input type="checkbox" class="whole"> Whole picture</label>' +
+      '<input type="text" placeholder="Text on the name plate">' +
+      '<div class="row"><b></b><label title="Its own file at 768 x 1152 instead of a shared sheet (one picture only)"><input type="checkbox" class="full"> Full size</label>' +
+      '<label><input type="checkbox" class="on"> On</label></div>';
+    const find = q => card.querySelector(q);
+    const pic = find(".pic"), plate = find("input[type=text]"), on = find(".on"), full = find(".full"), whole = find(".whole"), strip = find(".strip");
+    const p = f.pics[f.shown];
+    full.checked = f.full && f.pics.length === 1;
+    full.disabled = f.pics.length > 1;
+    full.onchange = () => f.full = full.checked;
+    whole.checked = p.whole;
+    whole.onchange = () => change(f, 0, whole.checked);
+    find(".turn").onclick = () => change(f, 1, p.whole);
+    find(".remove").disabled = f.pics.length < 2 && !p.blob && (p.missing || !p.preview);
+    find(".remove").onclick = () => removePicture(f);
+    for (let i = 0; i < f.pics.length; i++) {
+      const b = Object.assign(document.createElement("button"), { textContent: i + 1, className: i === f.shown ? "current" : "" });
+      b.onclick = () => { f.shown = i; draw(); };
+      strip.append(b);
+    }
+    if (f.pics.length < MAX_PICS) {
+      const more = Object.assign(document.createElement("button"), { textContent: "+ Add", title: "More pictures that take turns" });
+      more.onclick = () => choose(f, true);
+      strip.append(more);
+    }
+    find("b").textContent = f.name + (f.shown ? "." + f.shown : "");
+    if (p.preview) {
+      const test = new Image();
+      test.onload = () => { pic.style.backgroundImage = `url("${p.preview}")`; pic.textContent = ""; };
+      test.src = p.preview;
+    }
+    plate.value = f.shown ? p.name : f.plate;
+    plate.placeholder = f.shown ? "Name (empty = same as picture 1)" : "Text on the name plate";
+    plate.oninput = () => { const text = plate.value.replace(/[|\r\n]/g, ""); if (f.shown) p.name = text; else f.plate = text; };
+    const empty = f.pics.length === 1 && !p.blob && (p.missing || !p.preview);
+    on.checked = f.on && !empty;
+    on.disabled = empty;
+    on.onchange = () => { f.on = on.checked; draw(); };
+    pic.onclick = () => choose(f, false);
+    card.ondragover = e => { e.preventDefault(); card.classList.add("over"); };
+    card.ondragleave = () => card.classList.remove("over");
+    card.ondrop = e => { e.preventDefault(); setPictures(f, [...e.dataTransfer.files], false); };
+    row.append(card);
+    }
+  }
+}
+
+function choose(f, adding) {
+  picking = { f, adding };
+  $("file").multiple = adding;
+  $("file").value = "";
+  $("file").click();
+}
+
+/* A plain zip without compression (JPGs don't shrink anyway) */
+const TABLE = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc = bytes => { let c = ~0; for (const b of bytes) c = TABLE[(c ^ b) & 255] ^ (c >>> 8); return ~c >>> 0; };
+
+function zip(files) {
+  const parts = [], index = [];
+  let at = 0;
+  const record = (size, fields) => {
+    const view = new DataView(new ArrayBuffer(size));
+    for (const [pos, len, value] of fields) len === 2 ? view.setUint16(pos, value, true) : view.setUint32(pos, value, true);
+    return new Uint8Array(view.buffer);
+  };
+  for (const { name, bytes } of files) {
+    const n = new TextEncoder().encode(name), sum = crc(bytes);
+    const head = record(30, [[0,4,0x04034b50],[4,2,20],[6,2,0x800],[12,2,0x21],[14,4,sum],[18,4,bytes.length],[22,4,bytes.length],[26,2,n.length]]);
+    index.push(record(46, [[0,4,0x02014b50],[4,2,20],[6,2,20],[8,2,0x800],[14,2,0x21],[16,4,sum],[20,4,bytes.length],[24,4,bytes.length],[28,2,n.length],[42,4,at]]), n);
+    parts.push(head, n, bytes);
+    at += head.length + n.length + bytes.length;
+  }
+  const size = index.reduce((s, x) => s + x.length, 0);
+  const end = record(22, [[0,4,0x06054b50],[8,2,files.length],[10,2,files.length],[12,4,size],[16,4,at]]);
+  return new Blob([...parts, ...index, end], { type: "application/zip" });
+}
+
+async function changes() {
+  const sheets = await prepare();
+  if (fresh().length) version = Date.now().toString(36);
+  const files = [{ name: "posters.txt", bytes: new TextEncoder().encode(listText()) }];
+  for (const x of fresh()) files.push({ name: x.path, bytes: new Uint8Array(await x.blob.arrayBuffer()) });
+  for (const x of sheets) files.push({ name: x.name, bytes: new Uint8Array(await x.blob.arrayBuffer()) });
+  return zip(files);
+}
+
+/* ---- sheets: up to 8 posters in one picture, so the world needs one download for all of them ---- */
+const CELL_W = 512, CELL_H = 768, SHEETS = 8;
+
+async function pictureOf(f, i) {
+  const p = f.pics[i];
+  if (p.blob) return p.blob;
+  const file = fileName(f, i);
+  const answer = repo() && $("token").value.trim()
+    ? await fetch("https://api.github.com/repos/" + repo() + "/contents/" + file, { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } })
+    : await fetch(base() + file + "?" + Date.now());
+  if (answer.status === 404) return null;   // no picture yet
+  if (!answer.ok) throw new Error(answer.status);
+  return answer.blob();
+}
+
+/* Gives every shared picture its place (kept from last time where possible) and draws the sheets */
+async function prepare() {
+  const members = [];
+  for (const f of frames) {
+    for (let i = 0; i < f.pics.length; i++) {
+      const blob = f.on && !(f.full && f.pics.length === 1) ? await pictureOf(f, i) : null;
+      if (blob) members.push({ p: f.pics[i], bitmap: await createImageBitmap(blob) });
+      else f.pics[i].slot = null;
+    }
+  }
+  const taken = new Set();
+  for (const { p } of members) {
+    if (p.slot !== null && p.slot < SHEETS * 8 && !taken.has(p.slot)) taken.add(p.slot);
+    else p.slot = null;
+  }
+  let free = 0;
+  for (const { p } of members) {
+    if (p.slot !== null) continue;
+    while (taken.has(free)) free++;
+    if (free < SHEETS * 8) { p.slot = free; taken.add(free); }
+  }
+  const sheets = [];
+  for (let n = 0; n < SHEETS; n++) {
+    const here = members.filter(m => m.p.slot !== null && Math.floor(m.p.slot / 8) === n);
+    if (!here.length) continue;
+    const canvas = Object.assign(document.createElement("canvas"), { width: 4 * CELL_W, height: 2 * CELL_H });
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#000"; g.fillRect(0, 0, canvas.width, canvas.height);
+    g.imageSmoothingQuality = "high";
+    for (const { p, bitmap } of here) g.drawImage(bitmap, (p.slot % 4) * CELL_W, Math.floor(p.slot % 8 / 4) * CELL_H, CELL_W, CELL_H);
+    sheets.push({ name: "sheet" + (n + 1) + ".jpg", blob: await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.92)) });
+  }
+  return sheets;
+}
+
+/* What the commit says */
+const snapshot = f => ({ cleared: !!f.cleared, names: f.pics.map(p => p.name).join("/"), plate: f.plate, on: f.on, full: f.full, count: f.pics.length });
+
+/* New pictures waiting to be uploaded, with their file names */
+const fresh = () => frames.flatMap(f => f.pics.map((p, i) => ({ f, p, i, blob: p.blob, path: f.name + (i ? "_" + (i + 1) : "") + ".jpg" })).filter(x => x.blob));
+
+function changeLines() {
+  const lines = [];
+  for (const f of frames) {
+    const what = [], was = f.was;
+    if (!was) what.push("frame added");
+    const count = f.pics.filter(p => p.blob).length;
+    if (count) what.push(count === 1 ? "new picture" : count + " new pictures");
+    if (was && was.count !== f.pics.length) what.push(`pictures ${was.count} → ${f.pics.length}`);
+    if (was && was.names !== f.pics.map(p => p.name).join("/")) what.push("picture names changed");
+    if (was && f.cleared && !was.cleared && !count) what.push("picture removed");
+    if (was && was.plate !== f.plate) what.push(f.plate ? `plate "${f.plate}"` : "plate cleared");
+    if (was && was.on !== f.on) what.push(f.on ? "turned on" : "turned off");
+    if (was && was.full !== f.full) what.push(f.full ? "full size" : "on a sheet");
+    if (what.length) lines.push({ name: f.name, text: f.name + ": " + what.join(", ") });
+  }
+  if (lookWas && lookWas !== look()) lines.push({ name: "settings", text: "settings: timing, brightness or glitch" });
+  return lines;
+}
+
+/* Files on the page that no frame uses any more: removed pictures, spare sheets, a replaced .png */
+function unused(path, sheets, present) {
+  if (/^sheet\d+\.jpg$/.test(path)) return !sheets.some(s => s.name === path);
+  const m = /^(.+?)(?:_(\d+))?\.(jpg|png)$/i.exec(path);
+  const f = m && frames.find(f => f.name === m[1].toLowerCase());
+  if (!f) return false;   // not one of ours, leave it
+  if (f.cleared && !f.pics[0].blob) return true;
+  if (m[2]) return +m[2] > f.pics.length;
+  const used = fileName(f, 0);
+  return path !== used && (present.includes(used) || !!f.pics[0].blob);
+}
+
+function commitMessage() {
+  const lines = changeLines(), note = $("note").value.trim();
+  const names = lines.map(l => l.name);
+  const title = note || (!lines.length ? "Rebuild poster sheets" :
+    "Posters: " + names.slice(0, 5).join(", ") + (names.length > 5 ? ` and ${names.length - 5} more` : ""));
+  return lines.length ? title + "\n\n" + lines.map(l => "- " + l.text).join("\n") : title;
+}
+
+/* ---- straight to GitHub, as one commit ---- */
+const repo = () => $("repo").value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/(\.git)?\/*$/, "");
+const auth = () => ({ Authorization: "Bearer " + $("token").value.trim() });
+
+function repoFromAddress() {
+  const m = $("address").value.trim().match(/^(?:https?:\/\/)?([^./]+)\.github\.io\/([^/?#]+)/i);
+  return m ? m[1] + "/" + m[2] : "";
+}
+
+async function github(path, method, body) {
+  const answer = await fetch("https://api.github.com/repos/" + repo() + path, {
+    method: method || "GET", cache: "no-store",
+    headers: { ...auth(), Accept: "application/vnd.github+json" },
+    body: body && JSON.stringify(body)
+  });
+  if (!answer.ok) throw new Error(answer.status);
+  return answer.json();
+}
+
+const base64 = blob => new Promise(done => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result.split(",")[1]);
+  reader.readAsDataURL(blob);
+});
+
+function keep() {
+  localStorage.setItem("posterRepo", repo());
+  if ($("remember").checked) localStorage.setItem("posterKey", $("token").value.trim());
+  else localStorage.removeItem("posterKey");
+}
+
+async function upload() {
+  if (!frames.length) return say("Nothing to upload yet. Load your page first.");
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo())) return say("Type the repository as name/repository.");
+  if (!$("token").value.trim()) return say("Paste your GitHub key first.");
+  const password = $("password").value;
+  if (password && password.length < 16) return say("Make the password at least 16 characters, for example four unrelated words.");
+  keep();
+  $("upload").disabled = true;
+  try {
+    say("Uploading…");
+    const branch = (await github("")).default_branch;
+    const last = (await github("/git/ref/heads/" + branch)).object.sha;
+    const before = (await github("/git/commits/" + last)).tree.sha;
+    const now = await fetch("https://api.github.com/repos/" + repo() + "/contents/posters.txt?ref=" + last, { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
+    if (now.status !== 404) {
+      if (!now.ok) throw new Error(now.status);
+      if (tidy(await now.text()) !== loadedList) {
+        say("Not uploaded: the posters on GitHub changed since you loaded them. Press Load from page, then make your changes again.");
+        $("upload").disabled = false;
+        return;
+      }
+    }
+    const sent = fresh();
+    say("Building the sheets…");
+    const sheets = await prepare();
+    const message = commitMessage();
+    const tree = [];
+    for (const { path, blob } of sent) {
+      say("Uploading " + path + "…");
+      const made = await github("/git/blobs", "POST", { content: await base64(blob), encoding: "base64" });
+      tree.push({ path, mode: "100644", type: "blob", sha: made.sha });
+    }
+    for (const x of sheets) {
+      say("Uploading " + x.name + "…");
+      const made = await github("/git/blobs", "POST", { content: await base64(x.blob), encoding: "base64" });
+      tree.push({ path: x.name, mode: "100644", type: "blob", sha: made.sha });
+    }
+    const present = (await github("/git/trees/" + before)).tree.map(x => x.path);
+    const gone = present.filter(path => unused(path, sheets, present));
+    for (const path of gone) tree.push({ path, mode: "100644", type: "blob", sha: null });
+    const pictures = tree.length ? (await github("/git/trees", "POST", { base_tree: before, tree })).sha : before;
+    if (pictures !== before) version = pictures.slice(0, 12);
+    const list = listText();
+    tree.push({ path: "posters.txt", mode: "100644", type: "blob", content: list });
+    // only the file on your PC publishes the manager, so an old or altered online copy never replaces it
+    if (location.protocol === "file:") {
+      let locked = "";
+      if (password) locked = await lock($("token").value.trim(), password);
+      else {   // no new password: keep the one the online page already has
+        const old = await fetch("https://api.github.com/repos/" + repo() + "/contents/manager.html?ref=" + last, { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
+        if (old.ok) locked = (/const LOCKED = "([A-Za-z0-9+\/=]*)"; \/\/locked/.exec(await old.text()) || [])[1] || "";
+        else if (old.status !== 404) throw new Error(old.status);
+      }
+      tree.push({ path: "manager.html", mode: "100644", type: "blob", content: PAGE.replace('const LOCKED = ""; //' + "locked", () => 'const LOCKED = "' + locked + '"; //locked') });
+    }
+    const next = await github("/git/trees", "POST", { base_tree: before, tree });
+    if (next.sha === before) { say("Nothing has changed, so there is nothing to upload."); $("upload").disabled = false; return; }
+    const commit = await github("/git/commits", "POST", { message: message + (gone.length ? "\n- removed unused: " + gone.join(", ") : ""), tree: next.sha, parents: [last] });
+    await github("/git/refs/heads/" + branch, "PATCH", { sha: commit.sha });
+    for (const { f, p, i, blob } of sent) if (p.blob === blob) { p.blob = null; p.missing = false; if (i === 0) f.png = false; }
+    for (const f of frames) f.was = snapshot(f);
+    lookWas = look();
+    loadedList = tidy(list);
+    $("note").value = "";
+    $("password").value = "";
+    draw();
+    say("Uploaded" + (gone.length ? ", " + gone.length + " unused file(s) removed" : "") + ". The world shows it at its next check (GitHub can take up to 10 minutes).");
+  } catch (e) {
+    const why = { 401: "GitHub didn't accept the key.", 403: "The key isn't allowed to change this repository.",
+                  404: "Repository not found, or the key can't see it.", 422: "The repository changed meanwhile. Press Upload again." };
+    say("Upload failed. " + (why[e.message] || "(" + e.message + ")"));
+  }
+  $("upload").disabled = false;
+}
+
+$("upload").onclick = upload;
+$("load").onclick = load;
+$("file").onchange = e => setPictures(picking.f, [...e.target.files], picking.adding);
+$("add").onclick = () => {
+  const name = (prompt("Picture name, the same as in Unity (for example ad6):") || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  if (!name) return;
+  if (frames.some(f => f.name === name)) return say("That frame is already here.");
+  frames.push({ name, png: false, plate: "", on: false, full: false, pics: [picture(null)], shown: 0, was: null });
+  draw();
+};
+$("save").onclick = async () => {
+  if (!frames.length) return say("Nothing to save yet.");
+  let file;
+  try { file = await changes(); } catch (e) { return say("Couldn't read the pictures already on your page."); }
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: "posters.zip" });
+  link.click();
+  say("Downloaded posters.zip. Unzip it and upload the files to your page.");
+};
+/* don't open a picture that misses a frame */
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => e.preventDefault());
+
+$("address").value = localStorage.getItem("posterAddress") || DEFAULT_ADDRESS;
+$("repo").value = localStorage.getItem("posterRepo") || repoFromAddress();
+$("token").value = localStorage.getItem("posterKey") || "";
+$("remember").checked = !!$("token").value;
+$("remember").onchange = () => { if (!$("remember").checked) localStorage.removeItem("posterKey"); };
+if (location.protocol === "file:") {
+  if ($("address").value) load();
+} else {   // the online copy: log in first
+  document.body.classList.add("online", "locked");
+  $("login").hidden = false;
+  $("token").value = "";
+  if (!LOCKED) $("loginText").textContent = "No password has been set yet. Set one with the manager on your PC.";
+}
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  if (!LOCKED) return;
+  $("loginText").textContent = "Checking…";
+  try { $("token").value = await unlock(LOCKED, $("loginPassword").value); }
+  catch (x) { $("loginText").textContent = "Wrong password."; return; }
+  $("loginPassword").value = "";
+  $("login").hidden = true;
+  document.body.classList.remove("locked");
+  load();
+};
+</script></body></html>
