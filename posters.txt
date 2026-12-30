@@ -1,5 +1,9 @@
 # name | text on the plate (empty = leave as it is) | on or off | number of pictures | places on the sheets, or full
 seconds | 8
+brightness | 73
+glitch | 100
+recheck | 30
+version | 
 admin1 |  | off | 1 | 
 admin2 |  | off | 1 | 
 admin3 |  | off | 1 | 
@@ -10,3 +14,8 @@ ad2 | ㄥ卂乙卂尺ㄩ丂 | on | 2 | 1,9
 ad3 | ～添Knox沐～ | on | 3 | 2,6,7
 ad4 | Seri_ㅇㅅㅇ | on | 1 | 3
 ad5 | ღ浮椛ღ | on | 2 | 4,8
+text | ad1 | 2 | ad 1 2
+text | ad2 | 2 | ad 2 2
+text | ad3 | 2 | ad3 2
+text | ad3 | 3 | ad3 3
+text | ad5 | 2 | haya 2
