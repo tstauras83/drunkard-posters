@@ -123,7 +123,7 @@ let loadedList = null;   // posters.txt as last read, to notice someone else's u
 const tidy = text => text.replace(/\r/g, "").trim();
 const DEFAULT_ADDRESS = "https://tstauras83.github.io/drunkard-posters/";
 const WIDTH = 768, HEIGHT = 1152, MAX_PICS = 8;
-const picture = slot => ({ blob: null, source: null, turn: 0, whole: false, preview: "", missing: false, name: "", slot });
+const picture = slot => ({ blob: null, source: null, turn: 0, whole: false, blur: true, preview: "", missing: false, name: "", slot });
 const $ = id => document.getElementById(id);
 let frames = [], picking = null;
 
@@ -200,8 +200,8 @@ async function load() {
   draw();
 }
 
-/* Fills the 2:3 frame (cutting off what sticks out), or shows the whole picture with black around it */
-async function render(source, turn, whole) {
+/* Fills the 2:3 frame (cutting off what sticks out), or shows the whole picture over a blurred copy of itself */
+async function render(source, turn, whole, blur) {
   const picture = await createImageBitmap(source);
   const sideways = turn % 2 === 1;
   const w = sideways ? picture.height : picture.width, h = sideways ? picture.width : picture.height;
@@ -210,14 +210,35 @@ async function render(source, turn, whole) {
   const s = (whole ? Math.min : Math.max)(WIDTH / w, HEIGHT / h);
   g.fillStyle = "#000"; g.fillRect(0, 0, WIDTH, HEIGHT);
   g.imageSmoothingQuality = "high";
-  g.translate(WIDTH / 2, HEIGHT / 2);
-  g.rotate(turn * Math.PI / 2);
-  g.drawImage(picture, -picture.width * s / 2, -picture.height * s / 2, picture.width * s, picture.height * s);
+  const put = (to, size) => {
+    to.save();
+    to.translate(to.canvas.width / 2, to.canvas.height / 2);
+    to.rotate(turn * Math.PI / 2);
+    to.drawImage(picture, -picture.width * size / 2, -picture.height * size / 2, picture.width * size, picture.height * size);
+    to.restore();
+  };
+  if (whole && blur) {   // shrunk very small, then doubled step by step: smooth, and phones have no blur filter
+    const sheet = (cw, ch) => {
+      const c = Object.assign(document.createElement("canvas"), { width: cw, height: ch }), x = c.getContext("2d");
+      x.imageSmoothingQuality = "high";
+      return x;
+    };
+    let soft = sheet(16, 24);
+    put(soft, Math.max(16 / w, 24 / h));
+    for (let cw = 32; cw <= 256; cw *= 2) {
+      const next = sheet(cw, cw * 3 / 2);
+      next.drawImage(soft.canvas, 0, 0, cw, cw * 3 / 2);
+      soft = next;
+    }
+    g.drawImage(soft.canvas, 0, 0, WIDTH, HEIGHT);
+    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, WIDTH, HEIGHT);   // darker, so the picture stands out
+  }
+  put(g, s);
   return new Promise(done => canvas.toBlob(done, "image/jpeg", 0.9));
 }
 
 async function redo(f, p) {
-  p.blob = await render(p.source, p.turn, p.whole);
+  p.blob = await render(p.source, p.turn, p.whole, p.blur);
   p.preview = URL.createObjectURL(p.blob);
 }
 
@@ -299,7 +320,8 @@ function draw() {
     card.innerHTML = '<div class="pic">Drop picture<br>here</div><div class="strip"></div>' +
       '<div class="tools"><button class="turn" title="Turn a quarter to the right">⟳ Rotate</button>' +
       '<button class="remove" title="Remove the shown picture">Remove</button></div>' +
-      '<label title="Show all of it, with black around it, instead of cutting the edges"><input type="checkbox" class="whole"> Whole picture</label>' +
+      '<label title="Show all of it, instead of cutting the edges"><input type="checkbox" class="whole"> Whole picture</label>' +
+      '<label title="Fill the empty edges with a blurred copy instead of black"><input type="checkbox" class="blur"> Blurred edges</label>' +
       '<input type="text" placeholder="Text on the name plate">' +
       '<div class="row"><b></b><label title="Its own file at 768 x 1152 instead of a shared sheet (one picture only)"><input type="checkbox" class="full"> Full size</label>' +
       '<label><input type="checkbox" class="on"> On</label></div>';
@@ -311,6 +333,10 @@ function draw() {
     full.onchange = () => f.full = full.checked;
     whole.checked = p.whole;
     whole.onchange = () => change(f, 0, whole.checked);
+    const blur = find(".blur");
+    blur.checked = p.blur;
+    blur.parentElement.hidden = !p.whole;
+    blur.onchange = () => { p.blur = blur.checked; change(f, 0, p.whole); };
     find(".turn").onclick = () => change(f, 1, p.whole);
     find(".remove").disabled = f.pics.length < 2 && !p.blob && (p.missing || !p.preview);
     find(".remove").onclick = () => removePicture(f);
