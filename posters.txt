@@ -2,7 +2,7 @@
 seconds | 8
 brightness | 100
 glitch | 100
-recheck | 30
+recheck | 300
 version | e8dfb9edc478
 admin1 |  | off | 1 | 
 admin2 |  | off | 1 | 

@@ -103,7 +103,7 @@
 <script>
 // the page as it arrived, so the copy on your PC can publish it next to the posters
 const PAGE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML + "\n";
-const LOCKED = "oeLOEDkgulQ6aHttXDomJLuvXsFd7njGnzIX23VDJkP/+jbz4stGwpcvQnhyX19WamWX2TNTy6NAUE7ugXCJnCd9jknUTSHq5w/AKerAYgNydPev/ozbJvOAgY/2rda+H74dXS9H0T8wp0Wfn5K15cnyXTCILEFjU7zKMowBmNcDr51dCqALe8A="; //locked
+const LOCKED = "Jcz/lewlLHwqEAiyOi44P5ju+1dMG707d/pKhaUjazBJvOPUEhTszinYD9DxBHwq3ESMCoUKnKzxc3QBlxe3ECTbixctahdYs6j2sDbjZbviWKUWMQ+XznAUuwpt8d3LZUmzfsSvGuH49S2qhqiht9vchy5vGXezP+KJQawWvK4r3ktCQonZW9Y="; //locked
 // the GitHub key scrambled with the password; only the published copy has it
 async function passwordKey(password, salt) {
   const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
