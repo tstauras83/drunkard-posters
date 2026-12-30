@@ -3,14 +3,14 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | aea41fa7c5e2
+version | 7a42c2d5223f
 admin1 |  | off | 1 | 
 admin2 |  | off | 1 | 
 admin3 |  | off | 1 | 
 admin4 |  | off | 1 | 
 admin5 |  | off | 1 | 
-ad1 | test1  | off | 1 | 
-ad2 | test 2 | off | 1 | 
-ad3 | test 3 | off | 1 | 
-ad4 | cinema | off | 1 | 
-ad5 | test 5 | off | 1 | 
+ad1 | BEBE CARROT | on | 1 | 0
+ad2 | Sylviajie | on | 1 | 1
+ad3 | hayakazekun | on | 1 | 2
+ad4 | The Pour Decisions | on | 1 | 3
+ad5 | Cinema | on | 1 | 4
