@@ -60,6 +60,7 @@
   #login { display:flex; flex-direction:column; gap:10px; max-width:340px; }
   #login[hidden] { display:none; }
   #loginPassword { font-size:16px; }
+  label[hidden] { display:none !important; }
   body.locked > :not(h1):not(#login):not(script) { display:none; }
   body.online #token, body.online #password, body.online #rememberLabel { display:none; }
   #status { min-height:20px; margin:12px 0; }
@@ -123,7 +124,7 @@ let loadedList = null;   // posters.txt as last read, to notice someone else's u
 const tidy = text => text.replace(/\r/g, "").trim();
 const DEFAULT_ADDRESS = "https://tstauras83.github.io/drunkard-posters/";
 const WIDTH = 768, HEIGHT = 1152, MAX_PICS = 8;
-const picture = slot => ({ blob: null, source: null, turn: 0, whole: false, blur: true, preview: "", missing: false, name: "", slot });
+const picture = slot => ({ blob: null, source: null, turn: 0, whole: false, blur: true, preview: "", missing: false, name: "", slot, anim: "", gif: false, frames: 16 });
 const $ = id => document.getElementById(id);
 let frames = [], picking = null;
 
@@ -148,6 +149,7 @@ function parse(text) {
     const places = place === "full" ? [] : place.split(",");
     const n = Math.min(Math.max(parseInt(count) || 1, 1), MAX_PICS);
     const pics = Array.from({ length: n }, (_, i) => picture(/^\s*\d+\s*$/.test(places[i] || "") ? +places[i] : null));
+    places.forEach((x, i) => { x = x.trim(); if (pics[i] && x.startsWith("anim:")) { pics[i].anim = x; pics[i].frames = +x.split(":")[3] || 16; } });
     const f = { name: file.replace(/\.(png|jpg)$/i, "").toLowerCase(), png, plate, on: state.toLowerCase() !== "off",
       full: place === "full", pics, shown: 0 };
     f.was = snapshot(f);
@@ -158,8 +160,8 @@ function parse(text) {
 
 /* The names of the second and later pictures, numbered like the places they were given */
 const nameLines = () => frames.flatMap(f => {
-  const placed = f.pics.filter(p => p.slot !== null);
-  return f.pics.map((p, i) => i && p.name ? `text | ${f.name} | ${(p.slot === null ? i : placed.indexOf(p)) + 1} | ${p.name}` : "").filter(x => x);
+  const placed = f.pics.filter(p => p.slot !== null || p.anim);
+  return f.pics.map((p, i) => i && p.name ? `text | ${f.name} | ${(p.slot === null && !p.anim ? i : placed.indexOf(p)) + 1} | ${p.name}` : "").filter(x => x);
 });
 const look = () => [seconds(), $("recheck").value, $("brightness").value, $("glitch").value].join();
 let lookWas = "";
@@ -174,7 +176,7 @@ function listText() {
     "seconds | " + seconds() + "\nbrightness | " + $("brightness").value + "\nglitch | " + $("glitch").value +
     "\nrecheck | " + Math.max(parseInt($("recheck").value) || 300, 30) + "\nversion | " + version + "\n" +
     frames.map(f => `${f.name}${f.png && !f.pics[0].blob ? ".png" : ""} | ${f.plate} | ${f.on ? "on" : "off"} | ${f.pics.length} | ` +
-      (f.full && f.pics.length === 1 ? "full" : f.pics.filter(p => p.slot !== null).map(p => p.slot).join(","))).concat(nameLines()).join("\n") + "\n";
+      (f.full && f.pics.length === 1 && !f.pics[0].anim ? "full" : f.pics.filter(p => p.slot !== null || p.anim).map(p => p.anim || p.slot).join(","))).concat(nameLines()).join("\n") + "\n";
 }
 
 async function load() {
@@ -237,8 +239,41 @@ async function render(source, turn, whole, blur) {
   return new Promise(done => canvas.toBlob(done, "image/jpeg", 0.9));
 }
 
+/* A GIF becomes one picture holding its frames in a grid; the world plays them one after the other */
+async function flipbook(p) {
+  if (!window.ImageDecoder) throw new Error("no-gif");
+  const decoder = new ImageDecoder({ data: await p.source.arrayBuffer(), type: "image/gif" });
+  await decoder.tracks.ready;
+  await decoder.completed;
+  const total = decoder.tracks.selectedTrack.frameCount, starts = [];
+  if (total < 2) return null;   // a still GIF is just a picture
+  let time = 0;
+  for (let i = 0; i < total; i++) {
+    const { image } = await decoder.decode({ frameIndex: i });
+    starts.push(time);
+    time += image.duration || 100000;   // microseconds
+    image.close();
+  }
+  const n = Math.min(p.frames, total), cols = Math.ceil(Math.sqrt(n * 1.5)), rows = Math.ceil(n / cols);
+  const w = Math.min(Math.floor(2048 / cols), 512), h = Math.min(Math.floor(2048 / rows), 768);
+  const canvas = Object.assign(document.createElement("canvas"), { width: cols * w, height: rows * h });
+  const g = canvas.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  for (let k = 0, i = 0; k < n; k++) {   // evenly spread over the whole loop
+    while (i < total - 1 && starts[i + 1] <= k * time / n) i++;
+    const { image } = await decoder.decode({ frameIndex: i });
+    const still = await createImageBitmap(await render(image, p.turn, p.whole, p.blur));
+    image.close();
+    g.drawImage(still, (k % cols) * w, Math.floor(k / cols) * h, w, h);
+  }
+  p.anim = ["anim", cols, rows, n, Math.max(Math.round(n * 1e8 / time), 1)].join(":");   // speed in hundredths of frames per second
+  return new Promise(done => canvas.toBlob(done, "image/jpeg", 0.9));
+}
+
 async function redo(f, p) {
-  p.blob = await render(p.source, p.turn, p.whole, p.blur);
+  const moving = p.gif ? await flipbook(p) : null;
+  if (!moving) p.anim = "";
+  p.blob = moving || await render(p.source, p.turn, p.whole, p.blur);
   p.preview = URL.createObjectURL(p.blob);
 }
 
@@ -247,12 +282,16 @@ async function setPictures(f, files, adding) {
   let added = 0;
   for (const file of files) {
     const empty = f.pics.length === 1 && !f.pics[0].blob && (f.pics[0].missing || !f.pics[0].preview);
+    const gif = file.type === "image/gif";
     let i = !adding && !added ? f.shown : empty ? 0 : f.pics.length;
     if (i >= MAX_PICS) { say("A poster holds up to " + MAX_PICS + " pictures."); break; }
     const p = picture(f.pics[i] ? f.pics[i].slot : null);
     p.source = file;
-    try { await redo(f, p); } catch (e) { say("That file isn't a picture I can read."); continue; }
+    p.gif = gif;
+    say("Working on " + f.name + "…");
+    try { await redo(f, p); } catch (e) { say(e.message === "no-gif" ? "This browser can't read GIF frames. Use Chrome or Edge on a computer." : "That file isn't a picture I can read."); continue; }
     f.pics[i] = p;
+    if (p.anim && i === 0) { f.png = false; f.full = false; }
     f.shown = i;
     added++;
   }
@@ -265,6 +304,7 @@ async function setPictures(f, files, adding) {
 /* Turn or re-fit the shown picture; one already on the page is fetched first */
 async function change(f, turn, whole) {
   const p = f.pics[f.shown];
+  if (p.anim && !p.source) { draw(); return say("Drop the GIF onto the frame again to change it."); }
   try {
     if (!p.source) p.source = await pictureOf(f, f.shown);
     if (!p.source) return say("This frame has no picture yet.");
@@ -286,7 +326,11 @@ async function removePicture(f) {
   try {
     for (let i = f.shown + 1; i < f.pics.length; i++) {
       const p = f.pics[i];
-      if (!p.blob) { const old = await pictureOf(f, i); if (old) { p.source = old; await redo(f, p); } }
+      if (!p.blob) {
+        const old = await pictureOf(f, i);
+        if (old && p.anim) { p.blob = old; p.preview = URL.createObjectURL(old); }   // a GIF's grid moves as it is
+        else if (old) { p.source = old; await redo(f, p); }
+      }
     }
   } catch (e) { return say("Couldn't read the other pictures, so nothing was removed."); }
   if (f.shown === 0 && f.pics[1].name) f.plate = f.pics[1].name;
@@ -322,6 +366,7 @@ function draw() {
       '<button class="remove" title="Remove the shown picture">Remove</button></div>' +
       '<label title="Show all of it, instead of cutting the edges"><input type="checkbox" class="whole"> Whole picture</label>' +
       '<label title="Fill the empty edges with a blurred copy instead of black"><input type="checkbox" class="blur"> Blurred edges</label>' +
+      '<label class="moving">Frames <input type="range" min="2" max="32"> <span></span></label>' +
       '<input type="text" placeholder="Text on the name plate">' +
       '<div class="row"><b></b><label title="Its own file at 768 x 1152 instead of a shared sheet (one picture only)"><input type="checkbox" class="full"> Full size</label>' +
       '<label><input type="checkbox" class="on"> On</label></div>';
@@ -329,7 +374,14 @@ function draw() {
     const pic = find(".pic"), plate = find("input[type=text]"), on = find(".on"), full = find(".full"), whole = find(".whole"), strip = find(".strip");
     const p = f.pics[f.shown];
     full.checked = f.full && f.pics.length === 1;
-    full.disabled = f.pics.length > 1;
+    full.disabled = f.pics.length > 1 || !!p.anim;
+    const moving = find(".moving"), slider = moving.querySelector("input"), shownFrames = moving.querySelector("span");
+    moving.hidden = !p.anim;
+    slider.value = p.frames; shownFrames.textContent = p.anim ? p.anim.split(":")[3] : "";
+    slider.disabled = !p.source;
+    slider.title = p.source ? "More frames move more smoothly, but each one is less sharp" : "Drop the GIF onto the frame again to change this";
+    slider.oninput = () => shownFrames.textContent = slider.value;
+    slider.onchange = () => { p.frames = +slider.value; change(f, 0, p.whole); };
     full.onchange = () => f.full = full.checked;
     whole.checked = p.whole;
     whole.onchange = () => change(f, 0, whole.checked);
@@ -353,7 +405,14 @@ function draw() {
     find("b").textContent = f.name + (f.shown ? "." + f.shown : "");
     if (p.preview) {
       const test = new Image();
-      test.onload = () => { pic.style.backgroundImage = `url("${p.preview}")`; pic.textContent = ""; };
+      test.onload = () => {
+        pic.style.backgroundImage = `url("${p.preview}")`; pic.textContent = "";
+        if (!p.anim) return;
+        const [, cols, rows] = p.anim.split(":");
+        pic.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+        pic.style.backgroundPosition = "0% 0%";
+        pic.dataset.anim = p.anim;
+      };
       test.src = p.preview;
     }
     plate.value = f.shown ? p.name : f.plate;
@@ -371,6 +430,15 @@ function draw() {
     }
   }
 }
+
+// GIF previews play the way they will in the world
+setInterval(() => {
+  for (const pic of document.querySelectorAll("[data-anim]")) {
+    const [, cols, rows, n, speed] = pic.dataset.anim.split(":").map(Number);
+    const k = Math.floor(performance.now() * speed / 100000) % n;
+    pic.style.backgroundPosition = `${cols > 1 ? k % cols * 100 / (cols - 1) : 0}% ${rows > 1 ? Math.floor(k / cols) * 100 / (rows - 1) : 0}%`;
+  }
+}, 40);
 
 function choose(f, adding) {
   picking = { f, adding };
@@ -432,7 +500,7 @@ async function prepare() {
   const members = [];
   for (const f of frames) {
     for (let i = 0; i < f.pics.length; i++) {
-      const blob = f.on && !(f.full && f.pics.length === 1) ? await pictureOf(f, i) : null;
+      const blob = f.on && !(f.full && f.pics.length === 1) && !f.pics[i].anim ? await pictureOf(f, i) : null;
       if (blob) members.push({ p: f.pics[i], bitmap: await createImageBitmap(blob) });
       else f.pics[i].slot = null;
     }
@@ -463,7 +531,7 @@ async function prepare() {
 }
 
 /* What the commit says */
-const snapshot = f => ({ cleared: !!f.cleared, names: f.pics.map(p => p.name).join("/"), plate: f.plate, on: f.on, full: f.full, count: f.pics.length });
+const snapshot = f => ({ cleared: !!f.cleared, names: f.pics.map(p => p.name).join("/"), plate: f.plate, on: f.on, full: f.full, count: f.pics.length, anim: f.pics.map(p => p.anim).join() });
 
 /* New pictures waiting to be uploaded, with their file names */
 const fresh = () => frames.flatMap(f => f.pics.map((p, i) => ({ f, p, i, blob: p.blob, path: f.name + (i ? "_" + (i + 1) : "") + ".jpg" })).filter(x => x.blob));
