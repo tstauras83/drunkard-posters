@@ -1,0 +1,12 @@
+# name | text on the plate (empty = leave as it is) | on or off | pictures in the file
+# Change off to on once name.jpg is uploaded next to this file.
+admin1 | | off | 1
+admin2 | | off | 1
+admin3 | | off | 1
+admin4 | | off | 1
+admin5 | | off | 1
+ad1 | | off | 1
+ad2 | | off | 1
+ad3 | | off | 1
+ad4 | | off | 1
+ad5 | | off | 1
