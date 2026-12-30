@@ -3,19 +3,14 @@ seconds | 8
 brightness | 73
 glitch | 100
 recheck | 30
-version | a9d26398de91
+version | e8dfb9edc478
 admin1 |  | off | 1 | 
 admin2 |  | off | 1 | 
 admin3 |  | off | 1 | 
 admin4 |  | off | 1 | 
 admin5 |  | off | 1 | 
-ad1.png | Advert test 1 | on | 2 | 0,5
-ad2 | sylvija | on | 1 | 9
-ad3 | ～添Knox沐～ | on | 3 | 2,6,7
-ad4 | Seri_ㅇㅅㅇ | on | 2 | 3,1
-ad5 | ღ浮椛ღ | on | 2 | 4,8
-text | ad1 | 2 | ad 1 2
-text | ad3 | 2 | ad3 2
-text | ad3 | 3 | ad3 3
-text | ad4 | 2 | good borris
-text | ad5 | 2 | haya 2
+ad1 |  | off | 1 | 
+ad2 |  | off | 1 | 
+ad3 |  | off | 1 | 
+ad4 |  | off | 1 | 
+ad5 |  | off | 1 | 
