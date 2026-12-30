@@ -32,18 +32,30 @@
   input[type=number] { width:70px; background:#1c1830; color:#eee; border:1px solid #3a3358; border-radius:6px; padding:7px 9px; font:inherit; }
   .card > label { display:block; margin-top:8px; }
   @media (max-width:900px) { .group { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
+  #settings > summary { display:none; }
   @media (max-width:700px) {
-    body { padding:12px; }
-    .group { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
-    .card { padding:7px; min-width:0; }
+    body { padding:12px 12px 90px; }
+    h1 + #login + p, h1 ~ p { font-size:13px; }
+    .group { grid-template-columns:1fr; gap:10px; }
+    .card { display:grid; grid-template-columns:42% minmax(0, 1fr); column-gap:10px; align-content:start; min-width:0; }
+    .card > * { grid-column:2; min-width:0; margin-top:0; margin-bottom:8px; }
+    .card > .pic { grid-column:1; grid-row:1 / span 5; align-self:start; margin:0; }
+    .card > label, .card input[type=text], .row { margin-top:0; }
+    .strip, .tools { margin-top:0; gap:6px; }
+    .row { flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:0; }
     input[type=text], input[type=password], input[type=number] { font-size:16px; box-sizing:border-box; }
     #address, #repo, #token, #password, #note { flex:1 1 100%; min-width:0; }
-    input[type=range] { max-width:45vw; vertical-align:middle; }
-    button { padding:10px 12px; }
-    .strip button, .tools button { padding:8px 10px; }
-    .row { flex-wrap:wrap; gap:6px; }
-    input[type=checkbox] { width:18px; height:18px; vertical-align:middle; }
-    #status { position:sticky; top:0; background:#100d1a; padding:6px 0; z-index:1; }
+    input[type=range] { width:100%; }
+    button { padding:11px 14px; }
+    .strip button, .tools button { padding:9px 11px; font-size:14px; }
+    .tools button { flex:1 1 auto; }
+    input[type=checkbox] { width:20px; height:20px; vertical-align:middle; }
+    #upload { position:fixed; left:12px; right:12px; bottom:12px; z-index:2; padding:15px; box-shadow:0 0 0 12px #100d1a; }
+    #settings { margin-bottom:12px; border:1px solid #2e2848; border-radius:8px; padding:0 10px; }
+    #settings > summary { display:list-item; padding:12px 0; cursor:pointer; }
+    #settings .bar { flex-direction:column; align-items:stretch; }
+    body.online #address, body.online #repo, body.online #save { display:none; }
+    #status { position:sticky; top:0; background:#100d1a; padding:6px 0; margin:6px 0; z-index:1; }
   }
   #login { display:flex; flex-direction:column; gap:10px; max-width:340px; }
   #login[hidden] { display:none; }
@@ -74,6 +86,8 @@
   <label id="rememberLabel"><input type="checkbox" id="remember"> Remember the key on this device</label>
   <input type="password" id="password" placeholder="Set or change the online password (16+ characters)" autocomplete="new-password">
 </div>
+<details id="settings">
+<summary>Settings (timing, brightness, glitch)</summary>
 <div class="bar">
   <label>Seconds per picture <input type="number" id="seconds" value="8" min="3" max="600"></label>
   <label>World checks for changes every <input type="number" id="recheck" value="30" min="30" max="3600"> s</label>
@@ -81,6 +95,7 @@
   <label>Glitch <input type="range" id="glitch" min="0" max="200" value="100"> <output id="glitchOut"></output></label>
   <input type="text" id="note" placeholder="What changed (optional; filled in for you if empty)">
 </div>
+</details>
 <div id="status"></div>
 <div id="grid"></div>
 <input type="file" id="file" accept="image/*" hidden="">
@@ -88,7 +103,7 @@
 <script>
 // the page as it arrived, so the copy on your PC can publish it next to the posters
 const PAGE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML + "\n";
-const LOCKED = "CzOIgRYMda87Io1HkjoA1zR4cLzpFsNc8AKvuDtvPi4Kk4wBw28nx8z8MpwYQTkdomncYgomytOYEvsLrSAj99IU1ndorOiaJvLNaSEtQKSbqEm7/ddP8XcXz7Zz0ELFkCS6zTJ0MxX5VsGw7YF2u0DKT2H427LVT4/iRWS++s1nNAQ8Q53lytQ="; //locked
+const LOCKED = "oeLOEDkgulQ6aHttXDomJLuvXsFd7njGnzIX23VDJkP/+jbz4stGwpcvQnhyX19WamWX2TNTy6NAUE7ugXCJnCd9jknUTSHq5w/AKerAYgNydPev/ozbJvOAgY/2rda+H74dXS9H0T8wp0Wfn5K15cnyXTCILEFjU7zKMowBmNcDr51dCqALe8A="; //locked
 // the GitHub key scrambled with the password; only the published copy has it
 async function passwordKey(password, salt) {
   const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
@@ -265,6 +280,9 @@ function showSliders() {
 }
 $("brightness").oninput = $("glitch").oninput = showSliders;
 showSliders();
+
+// on a phone the settings start folded away
+$("settings").open = !matchMedia("(max-width:700px)").matches;
 
 function draw() {
   showSliders();
@@ -602,6 +620,7 @@ if (location.protocol === "file:") {
   document.body.classList.add("online", "locked");
   $("login").hidden = false;
   $("token").value = "";
+  document.querySelector("h1 ~ p").textContent = "Tap a frame to choose a picture, or + Add for several that take turns. Then press Upload to GitHub.";
   if (!LOCKED) $("loginText").textContent = "No password has been set yet. Set one with the manager on your PC.";
 }
 $("login").onsubmit = async e => {
