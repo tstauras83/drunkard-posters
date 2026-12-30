@@ -3,7 +3,7 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | 922a1ba9e7ae
+version | f8b9f3c8072d
 admin1 | ～添Knox沐～ | on | 1 | 5
 admin2 |  | off | 1 | 
 admin3 |  | off | 1 | 
@@ -12,5 +12,6 @@ admin5 |  | off | 1 |
 ad1 | Best doggo | on | 1 | 0
 ad2 | Sylviajie | on | 1 | 1
 ad3 | hayakazekun | on | 1 | 2
-ad4 | The Pour Decisions | on | 1 | 3
+ad4 | The Pour Decisions | on | 2 | 3,6
 ad5 | Cinema | on | 1 | 4
+text | ad4 | 2 | Drunkard
