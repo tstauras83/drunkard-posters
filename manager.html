@@ -402,13 +402,16 @@ async function loadWheel() {
 /* ---- members: staff, VIPs and supporters. The file is public, so it holds names, groups, staff ranks and end dates only ---- */
 const PEOPLE = [["staff", "Staff"], ["vip", "VIP"], ["supporter", "Supporters"]];
 const RANKS = [["260", "DJ"], ["340", "Mod"], ["440", "Admin"]];
+const people = () => PEOPLE.concat(members.filter(m => m.group === "list").map(m => [m.name, m.name]));
 let members = [], membersWas = "", loadedMembers = null, group = "staff";
 const tabless = t => t.replace(/[\t\r\n]/g, " ").trim();
 function parseMembers(text) {
   const out = [];
   for (const line of (text || "").split("\n")) {
     const [g, name, rank, until] = line.replace(/\r/g, "").split("\t");
-    if (PEOPLE.some(x => x[0] === g) && name) out.push({ group: g, name: name.trim(), rank: (rank || "").trim(), until: (until || "").trim() });
+    if ((line || "").startsWith("#")) continue;
+    if (g === "list" && name) out.push({ group: "list", name: name.trim(), rank: "", until: "" });
+    else if (g && !g.startsWith("#") && name) out.push({ group: g, name: name.trim(), rank: (rank || "").trim(), until: (until || "").trim() });
   }
   return out;
 }
@@ -421,7 +424,17 @@ async function loadMembers() {
   membersWas = membersText();
 }
 function membersPage() {
-  const tabs = el("div", { className: "row" }, ...PEOPLE.map(([key, title]) => button(title + " (" + members.filter(m => m.group === key).length + ")", () => { group = key; draw(); }, { className: key === group ? "on" : "" })));
+  if (!people().some(x => x[0] === group)) group = "staff";
+  const own = !PEOPLE.some(x => x[0] === group);
+  const newList = () => {
+    const name = tabless(prompt("Name of the new list:") || "").replace(/[|@#]/g, "").slice(0, 20).trim();
+    if (!name) return;
+    if (people().concat([["list", "list"]]).some(x => x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase())) return say("There is already a list with that name.");
+    remember(); members.push({ group: "list", name, rank: "", until: "" }); group = name; draw();
+  };
+  const tabs = el("div", { className: "row" }, ...people().map(([key, title]) => button(title + " (" + members.filter(m => m.group === key).length + ")", () => { group = key; draw(); }, { className: key === group ? "on" : "" })),
+    button("+ New list", newList),
+    own && button("Delete list", () => { if (!confirm("Delete the list " + group + "?")) return; remember(); members = members.filter(m => m.group !== group && !(m.group === "list" && m.name === group)); group = "staff"; draw(); }));
   const note = group === "staff" ? "Staff get their rank in the world from this list." : "Tick this group on a card, logo or wheel list to give it to everyone here.";
   const today = new Date().toISOString().slice(0, 10);
   const rows = members.filter(m => m.group === group).map(m => {
@@ -476,6 +489,12 @@ async function loadGames() {
   const text = await remoteText("games.txt");
   loadedGames = text === null ? null : tidy(text);
   art = parseGames(text);
+  if (repo() && $("token").value.trim()) await Promise.all(Object.entries(art).map(async ([key, a]) => {
+    try {
+      const answer = await fetch("https://api.github.com/repos/" + repo() + "/contents/" + SLOTS[key].file, { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
+      if (answer.ok) a.url = URL.createObjectURL(await answer.blob());
+    } catch (e) {}
+  }));
 }
 const gamesChanged = () => Object.keys(art).filter(k => art[k].blob || art[k].removed || art[k].dirty);
 const gamesText = versions => "# name | version\n" + Object.entries(versions).map(([k, v]) => [k, v, ...(SLOTS[k].added ? [art[k].extra, art[k].title.replace(/[|\r\n]/g, " ").trim(), art[k].who] : [])].join(" | ")).join("\n") + "\n";
@@ -502,7 +521,9 @@ function artButtons(key) {
 function namesBox(value, set) {
   const have = value.split("\t").filter(Boolean);
   const box = el("textarea", { value: have.filter(x => !x.startsWith("@")).join("\n"), placeholder: "Names, one per line. Nothing ticked or typed: everyone", style: "min-height:64px" });
-  const ticks = PEOPLE.map(([key, title]) => [key, title, el("input", { type: "checkbox", checked: have.includes("@" + key) })]);
+  const known = people();
+  for (const x of have) if (x.startsWith("@") && !known.some(k => "@" + k[0] === x)) known.push([x.slice(1), x.slice(1) + " (deleted list)"]);
+  const ticks = known.map(([key, title]) => [key, title, el("input", { type: "checkbox", checked: have.includes("@" + key) })]);
   const changed = () => set(ticks.filter(x => x[2].checked).map(x => "@" + x[0]).concat(box.value.split("\n").map(tabless).filter(Boolean)).join("\t"));
   const before = () => { if (view === "wheel") remember(); };
   box.onfocus = before;
@@ -1193,7 +1214,7 @@ async function upload() {
     if (words !== null) { wheelWas = words; loadedWheel = tidy(words); }
     if (people !== null) { membersWas = people; loadedMembers = tidy(people); }
     past = []; cache.clear();
-    if (games !== null) { loadedGames = tidy(games); art = parseGames(games); }
+    if (games !== null) { loadedGames = tidy(games); const shown = art; art = parseGames(games); for (const k in art) if (shown[k] && shown[k].url) art[k].url = shown[k].url; }
     $("note").value = "";
     $("password").value = "";
     draw();

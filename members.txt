@@ -4,3 +4,5 @@ staff	Lɪαm	440
 staff	Mr 3	440	
 staff	Tadahitori	440	
 staff	星墨墨_ʀʏᴀɴ	440	
+list	Pour Descisions		
+Pour Descisions	redux~		

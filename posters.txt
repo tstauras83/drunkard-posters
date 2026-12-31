@@ -3,7 +3,7 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | c6853998dc51
+version | 4deb0f3e8784
 admin1 | ～添Knox沐～ | on | 1 | 5
 admin2 |  | off | 1 | 
 admin3 |  | off | 1 | 
