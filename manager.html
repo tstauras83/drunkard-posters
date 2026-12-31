@@ -69,6 +69,8 @@ body.online #token, body.online #password, body.online #rememberLabel, body.onli
   #nav { scrollbar-width:none; }
   input, select, textarea { font-size:16px; }
 }
+@keyframes frameX { to { background-position-x: 133.3333% } }
+@keyframes frameY { to { background-position-y: 133.3333% } }
 </style>
 </head>
 <body>
@@ -417,14 +419,14 @@ const tabless = t => t.replace(/[\t\r\n]/g, " ").trim();
 function parseMembers(text) {
   const out = [];
   for (const line of (text || "").split("\n")) {
-    const [g, name, rank, until] = line.replace(/\r/g, "").split("\t");
+    const [g, name, rank, until, anim] = line.replace(/\r/g, "").split("\t");
     if ((line || "").startsWith("#")) continue;
     if (g === "list" && name) out.push({ group: "list", name: name.trim(), rank: "", until: "" });
-    else if (g && !g.startsWith("#") && name) out.push({ group: g, name: name.trim(), rank: (rank || "").trim(), until: (until || "").trim() });
+    else if (g && !g.startsWith("#") && name) out.push({ group: g, name: name.trim(), rank: (rank || "").trim(), until: (until || "").trim(), anim: (anim || "").trim() });
   }
   return out;
 }
-const membersText = () => "# group, name, rank, until\n" + members.filter(m => tabless(m.name)).map(m => [m.group, tabless(m.name), m.group === "staff" ? m.rank || "340" : m.group === "icon" ? m.rank : "", m.until].join("\t")).join("\n") + "\n";
+const membersText = () => "# group, name, rank, until\n" + members.filter(m => tabless(m.name)).map(m => [m.group, tabless(m.name), m.group === "staff" ? m.rank || "340" : m.group === "icon" ? m.rank : "", m.until, ...(m.group === "icon" && m.anim ? ["1"] : [])].join("\t")).join("\n") + "\n";
 const membersDirty = () => membersText() !== membersWas;
 async function loadMembers() {
   const text = await remoteText("members.txt");
@@ -442,11 +444,28 @@ async function loadMembers() {
 }
 let iconFiles = {};   // version -> { blob (only a new one), url }
 const newIcons = () => members.filter(m => m.group === "icon" && iconFiles[m.until] && iconFiles[m.until].blob).map(m => ({ name: "icon" + m.rank + ".png", blob: iconFiles[m.until].blob }));
+/* an animated picture (GIF, animated WebP or PNG) becomes 16 frames in a 4 by 4 grid, which the world plays */
+async function iconFrames(file) {
+  if (window.ImageDecoder && /gif|webp|png/.test(file.type)) {
+    const decoder = new ImageDecoder({ data: await file.arrayBuffer(), type: file.type });
+    await decoder.tracks.ready; await decoder.completed;
+    const count = decoder.tracks.selectedTrack.frameCount;
+    if (count > 1) {
+      const frames = [];
+      for (let i = 0; i < 16; i++) frames.push((await decoder.decode({ frameIndex: Math.floor(i * count / 16) })).image);
+      return frames;
+    }
+  }
+  return [await createImageBitmap(file)];
+}
 async function setIcon(key, file) {
   if (!file) return;
   try {
-    const image = await createImageBitmap(file), c = sheet(256, 256), k = Math.min(256 / image.width, 256 / image.height);
-    c.getContext("2d").drawImage(image, (256 - image.width * k) / 2, (256 - image.height * k) / 2, image.width * k, image.height * k);
+    const frames = await iconFrames(file), moving = frames.length > 1, cell = moving ? 128 : 512, c = sheet(512, 512);
+    frames.forEach((image, i) => {
+      const iw = image.displayWidth || image.width, ih = image.displayHeight || image.height, k = Math.min(cell / iw, cell / ih);
+      c.getContext("2d").drawImage(image, i % 4 * cell + (cell - iw * k) / 2, Math.floor(i / 4) * cell + (cell - ih * k) / 2, iw * k, ih * k);
+    });
     const blob = await new Promise(done => c.toBlob(done, "image/png"));
     const row = members.find(m => m.group === "icon" && m.name === key);
     const place = row ? row.rank : ["1", "2", "3", "4", "5", "6", "7", "8"].find(n => !members.some(m => m.group === "icon" && m.rank === n));
@@ -454,15 +473,21 @@ async function setIcon(key, file) {
     remember();
     const version = Date.now().toString(36);
     iconFiles[version] = { blob, url: URL.createObjectURL(blob) };
-    if (row) row.until = version; else members.push({ group: "icon", name: key, rank: place, until: version });
+    const anim = moving ? "1" : "";
+    if (row) { row.until = version; row.anim = anim; } else members.push({ group: "icon", name: key, rank: place, until: version, anim });
     draw();
   } catch (e) { say("Couldn't read that picture."); }
+}
+function iconView(url, anim) {
+  if (!anim) return el("img", { src: url, alt: "", style: "width:64px;height:64px;object-fit:contain" });
+  return el("div", { style: "width:64px;height:64px;background:url('" + url + "') 0 0/400% 400%;animation:frameX .4s steps(4) infinite,frameY 1.6s steps(4) infinite" });
 }
 function iconPicker(key) {
   const row = members.find(m => m.group === "icon" && m.name === key);
   const input = el("input", { type: "file", accept: "image/*", hidden: true, onchange: e => setIcon(key, e.target.files[0]) });
   return el("div", { className: "row", style: "margin-bottom:12px" },
-    row && el("img", { src: (iconFiles[row.until] && iconFiles[row.until].url) || base() + "icon" + row.rank + ".png?" + row.until, alt: "", style: "width:56px;height:56px;object-fit:contain" }),
+    row && iconView((iconFiles[row.until] && iconFiles[row.until].url) || base() + "icon" + row.rank + ".png?" + row.until, row.anim),
+    !row && (key === "vip" || key === "supporter") && el("span", { textContent: "This icon is built into the world. Upload one only to replace it." }),
     input, button(row ? "Change icon" : "Upload icon", () => input.click()),
     row && button("Remove icon", () => { remember(); members.splice(members.indexOf(row), 1); draw(); }));
 }
@@ -592,7 +617,7 @@ async function iconSheet() {
   const parts = [];
   for (const m of members) {
     const f = m.group === "icon" && iconFiles[m.until], i = +m.rank - 1;
-    if (f && (f.blob || f.source)) parts.push([f.blob || f.source, i % 4 * 256, Math.floor(i / 4) * 256, 256, 256]);
+    if (f && (f.blob || f.source)) parts.push([f.blob || f.source, i % 4 * 512, Math.floor(i / 4) * 512, 512, 512]);
   }
   return parts.length ? pack("iconsheet.png", parts) : null;
 }
