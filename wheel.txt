@@ -42,7 +42,7 @@ CURRENTLY IN DEBT? DRINK => 目前身上有负债或贷款的人喝
 GYM TIME!10PUSH-UPS/SQUATS,OR DRINK5 => 健身局! 10个俯卧撑或深蹲，不做就喝5口
 PICK THE LIGHTWEIGHT—THEY TAKE A SHOT => 选一个你认为酒量差的人，他喝一口
 ## 18+
-#who @staff	@vip	@supporter
+#who @staff	@vip	@supporter	@Pour Decisions
 [me] TAKE A SHOT => 喝一口
 [all] EVERYONE DRINKS => 全场一起喝
 [others] EVERYONE BUT YOU DRINKS => 除了你，全场都喝
