@@ -49,6 +49,14 @@ aside label { display:flex; gap:8px; align-items:center; justify-content:space-b
 .item { display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; }
 .item span { flex:1; min-width:180px; white-space:pre-line; }
 textarea { width:100%; min-height:90px; }
+#page > p, #page > section, #page > .row { margin:0 0 16px; }
+#page section > * { margin:0 0 12px; } #page section { margin-bottom:28px; }
+.brand { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; max-width:1180px; }
+.brand > h3 { margin-top:0; } .brand > :last-child { margin-bottom:0 !important; }
+.brand textarea { max-width:420px; }
+.brand .grid { grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); align-items:start; margin-top:6px; }
+.brand .card { background:#171130; display:flex; flex-direction:column; gap:8px; padding:12px; }
+.brand .card p { margin:0; }
 #settings { max-width:520px; } #settings input[type=text], #settings input[type=password] { display:block; width:100%; margin-bottom:10px; } #settings label { display:flex; gap:10px; align-items:center; margin-bottom:12px; } #settings input[type=number] { width:90px; } #settings input[type=range] { width:200px; }
 #login { display:flex; flex-direction:column; gap:10px; max-width:340px; margin:40px auto; padding:0 16px; }
 body.locked #app { display:none; }
@@ -505,6 +513,7 @@ const EXTRA = 8, STYLES = ["Neon", "Ink", "Hologram", "Bottle"];
 for (const k of ["back1", "back2", "back3", "back4"]) SLOTS[k].fill = true;
 for (let i = 1; i <= EXTRA; i++) {
   SLOTS["card" + i] = { file: "card" + i + ".jpg", w: 512, h: 586, fill: true, added: true };
+  SLOTS["logo" + i] = { file: "logo" + i + ".png", h: 512, added: true, get w() { const a = art["logo" + i]; return a && a.extra === "1" ? 512 : 1024; } };
 }
 /* partner brands: one line with the names, and a picture for each part */
 const BRANDS = 4;
@@ -558,28 +567,35 @@ function artButtons(key) {
 /* who may use something: nothing = everyone */
 function namesBox(value, set) {
   const have = value.split("\t").filter(Boolean);
-  const box = el("textarea", { value: have.filter(x => !x.startsWith("@")).join("\n"), placeholder: "Names, one per line. Nothing ticked or typed: everyone", style: "min-height:64px" });
   const known = people();
   for (const x of have) if (x.startsWith("@") && !known.some(k => "@" + k[0] === x)) known.push([x.slice(1), x.slice(1) + " (deleted list)"]);
   const ticks = known.map(([key, title]) => [key, title, el("input", { type: "checkbox", checked: have.includes("@" + key) })]);
-  const changed = () => set(ticks.filter(x => x[2].checked).map(x => "@" + x[0]).concat(box.value.split("\n").map(tabless).filter(Boolean)).join("\t"));
+  const column = "display:flex;flex-direction:column;gap:6px";
+  const rows = el("div", { style: column });
+  const changed = () => set(ticks.filter(x => x[2].checked).map(x => "@" + x[0]).concat([...rows.querySelectorAll("input")].map(i => tabless(i.value)).filter(Boolean)).join("\t"));
   const before = () => { if (view === "wheel") remember(); };
-  box.onfocus = before;
-  box.oninput = changed;
+  const addRow = name => {
+    const input = el("input", { value: name, placeholder: "VRChat name", style: "flex:1;min-width:0;max-width:260px", onfocus: before, oninput: changed });
+    const row = el("div", { className: "row", style: "flex-wrap:nowrap" }, input, button("✕", () => { before(); row.remove(); changed(); }));
+    rows.append(row);
+    return input;
+  };
+  have.filter(x => !x.startsWith("@")).forEach(addRow);
   for (const x of ticks) x[2].onchange = () => { before(); changed(); };
-  return el("div", { style: "display:flex;flex-direction:column;gap:6px" }, el("div", { className: "row" }, ...ticks.map(([key, title, tick]) => el("label", {}, tick, " " + title))), box);
+  return el("div", { style: column }, el("div", { className: "row" }, ...ticks.map(([key, title, tick]) => el("label", {}, tick, " " + title))), rows,
+    el("div", { className: "row" }, button("+ Add name", () => addRow("").focus())));
 }
-/* added cards */
+/* added cards (kind "card") and logos for one sort of table (kind "logo", extra "0" card tables, "1" pool and pong) */
 function added(kind, extra) {
   const keys = Array.from({ length: EXTRA }, (x, i) => kind + (i + 1));
-  const mine = keys.filter(k => art[k]);
+  const mine = keys.filter(k => art[k] && (extra === null || art[k].extra === extra));
   const free = keys.find(k => !art[k]) || keys.find(k => art[k].removed);
-  const word = "card";
+  const word = kind === "card" ? "card" : "logo";
   const picker = (onFile) => { const input = el("input", { type: "file", accept: "image/*", hidden: true, onchange: e => onFile(e.target.files[0]) }); return input; };
   const create = picker(async file => {
     if (!file) return;
     const before = art[free];
-    art[free] = { version: before && before.version, extra: "0", title: word.toUpperCase() + " " + free.slice(4), who: "" };
+    art[free] = { version: before && before.version, extra: extra === null ? "0" : extra, title: word.toUpperCase() + " " + free.slice(4), who: "" };
     await setArt(free, file);
     if (!art[free].blob) { if (before) art[free] = before; else delete art[free]; draw(); }
   });
@@ -588,10 +604,10 @@ function added(kind, extra) {
     const input = picker(file => setArt(k, file));
     const name = el("input", { value: a.title, maxLength: 24, placeholder: "Name" });
     name.oninput = () => { a.title = name.value; change(); };
-    const style = el("select", {}, ...STYLES.map((t, i) => el("option", { value: String(i), textContent: "Fronts: " + t })));
-    { style.value = a.extra; style.onchange = () => { a.extra = style.value; change(); }; }
+    const style = kind === "card" && el("select", {}, ...STYLES.map((t, i) => el("option", { value: String(i), textContent: "Fronts: " + t })));
+    if (style) { style.value = a.extra; style.onchange = () => { a.extra = style.value; change(); }; }
     return el("div", { className: "card" + (a.blob || a.dirty ? " changed" : ""), style: "display:flex;flex-direction:column;gap:8px;cursor:default" },
-      el("img", { src: custom(k) || "", alt: "", style: "width:100%;aspect-ratio:512/586;object-fit:contain;border-radius:8px" }),
+      el("img", { src: custom(k) || "", alt: "", style: "width:100%;aspect-ratio:" + (kind === "card" ? "512/586" : extra === "1" ? "1" : "2") + ";object-fit:contain;border-radius:8px" }),
       name, style, namesBox(a.who, v => { a.who = v; change(); }), input,
       el("div", { className: "row" }, button("Replace", () => input.click()),
         button("Delete", () => { if (!confirm("Delete " + (a.title || k) + "?")) return; if (a.version) a.removed = true; else delete art[k]; draw(); })));
@@ -631,8 +647,9 @@ function tableShot([name, title], key) {
 function tablesPage() {
   const block = (key, tables, note) => el("section", {}, el("h3", { textContent: SLOTS[key].title }), el("p", { textContent: note }), artButtons(key),
     el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:10px" }, ...tables.map(t => tableShot(t, key))));
-  return [block("cardlogo", CARD_TABLES, "In the middle of all three card tables. Roulette is played on the same tables. A wide picture, twice as wide as tall, best with a see-through background."),
-    block("tablelogo", OTHER_TABLES, "On the cloth of the pool tables and on both beer pong tables. Square picture, best with a see-through background.")];
+  const more = extra => el("section", {}, el("p", { textContent: "VIP logos. Each shows, for everyone, on the table its owner is sitting or playing at. Tick a list or add names; a logo with nobody chosen never shows. Hidden while a partner brand is on." }), added("logo", extra));
+  return [block("cardlogo", CARD_TABLES, "In the middle of all three card tables. Roulette is played on the same tables. A wide picture, twice as wide as tall, best with a see-through background."), more("0"),
+    block("tablelogo", OTHER_TABLES, "On the cloth of the pool tables and on both beer pong tables. Square picture, best with a see-through background."), more("1")];
 }
 
 /* ---- partner brands ---- */
@@ -647,12 +664,11 @@ function brandsPage() {
     const a = art[k], change = () => { a.dirty = true; badge(); };
     const field = (value, set, placeholder, max) => { const input = el("input", { value, placeholder, maxLength: max }); input.oninput = () => { set(input.value.replace(/[|\r\n]/g, " ")); change(); }; return input; };
     const names = namesBox(a.who, v => { a.who = v; change(); });
-    names.querySelector("textarea").placeholder = "Names, one per line. Admins can always switch";
-    return el("section", {}, el("h3", { textContent: a.title || k }),
+    return el("section", { className: "brand" }, el("h3", { textContent: a.title || k }),
       el("div", { className: "row" }, field(a.title, v => a.title = v.trim() ? v : "Partner " + k.slice(5), "Brand name", 24), field(a.extra, v => a.extra = v, "Welcome title, e.g. WELCOME TO OUR CLUB", 40),
         button("Delete brand", () => { if (confirm("Delete " + a.title + " and its pictures?")) dropAll(k); })),
-      el("p", { textContent: "Who else can switch to it in the world:" }), names,
-      el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:10px" }, ...PARTS.map(p => {
+      el("p", { textContent: "Who can switch to this brand in the world? Admins always can. Tick a list, or add single names below for people who aren't on one." }), names,
+      el("div", { className: "grid" }, ...PARTS.map(p => {
         const key = "b" + k.slice(5) + p[0];
         return el("div", { className: "card" + (art[key] && (art[key].blob || art[key].removed) ? " changed" : ""), style: "cursor:default" },
           custom(key) ? el("img", { src: custom(key), alt: "", style: "width:100%;aspect-ratio:" + p[3] + "/" + p[4] + ";object-fit:contain;border-radius:8px" }) : el("p", { className: "tag", textContent: "Stays Drunkard" }),
