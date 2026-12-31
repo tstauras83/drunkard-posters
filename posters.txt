@@ -3,10 +3,10 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | 5f33844e9358
+version | 21af29904520
 admin1 | ～添Knox沐～ | on | 1 | 5
 admin2 | Lɪαm | on | 1 | 10
-admin3 |  | off | 1 | 
+admin3 | Mr 3 | on | 1 | 12
 admin4 | Tadahitori | on | 1 | 11
 admin5 |  | off | 1 | 
 ad1 | BEBE CARROT | on | 2 | 9,0
