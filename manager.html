@@ -142,6 +142,8 @@ function parse(text) {
     const [file = "", plate = "", state = "on", count = "1", place = ""] = line.split("|").map(x => x.trim());
     const setting = file.toLowerCase();
     if (setting === "version") { version = plate; continue; }
+    if (setting === "layout") continue;
+    if (setting === "sheets") { sheetVersions = plate.split(","); continue; }
     if (setting === "recheck" || setting === "seconds" || setting === "brightness" || setting === "glitch") { if (plate !== "") $(setting).value = parseInt(plate) || 0; continue; }
     if (setting === "text") {   // text | frame | picture number | name
       const owner = out.find(f => f.name === plate.toLowerCase()), p = owner && owner.pics[parseInt(state) - 1];
@@ -177,7 +179,7 @@ const fileName = (f, i) => i === 0 ? f.name + (f.png && !f.pics[0].blob ? ".png"
 function listText() {
   return "# name | text on the plate (empty = leave as it is) | on or off | number of pictures | places on the sheets, or full\n" +
     "seconds | " + seconds() + "\nbrightness | " + $("brightness").value + "\nglitch | " + $("glitch").value +
-    "\nrecheck | " + Math.max(parseInt($("recheck").value) || 300, 30) + "\nversion | " + version + "\n" +
+    "\nrecheck | " + Math.max(parseInt($("recheck").value) || 300, 30) + "\nversion | " + version + "\nlayout | " + PER + "\nsheets | " + sheetVersions.join(",") + "\n" +
     frames.map(f => `${f.name}${f.png && !f.pics[0].blob ? ".png" : ""} | ${f.plate} | ${f.gone ? "gone" : f.on ? "on" : "off"} | ${f.pics.length} | ` +
       (f.full && f.pics.length === 1 && !f.pics[0].anim ? "full" : f.pics.filter(p => p.slot !== null || p.anim).map(p => p.anim || p.slot).join(","))).concat(nameLines()).join("\n") + "\n";
 }
@@ -1144,6 +1146,7 @@ function zip(files) {
 async function changes() {
   const sheets = await prepare();
   if (fresh().length) version = Date.now().toString(36);
+  sheetVersions = Array(SHEETS).fill(Date.now().toString(36));
   const files = [{ name: "posters.txt", bytes: new TextEncoder().encode(listText()) }];
   for (const x of fresh()) files.push({ name: x.path, bytes: new Uint8Array(await x.blob.arrayBuffer()) });
   for (const x of sheets) files.push({ name: x.name, bytes: new Uint8Array(await x.blob.arrayBuffer()) });
@@ -1160,7 +1163,8 @@ async function changes() {
 }
 
 /* ---- sheets: up to 8 posters in one picture, so the world needs one download for all of them ---- */
-const CELL_W = 512, CELL_H = 768, SHEETS = 8;
+const CELL_W = 682, CELL_H = 1024, PER = 6, SHEETS = 11;
+let sheetVersions = [];
 
 async function pictureOf(f, i) {
   const key = fileName(f, i);
@@ -1193,24 +1197,24 @@ async function prepare() {
   }
   const taken = new Set();
   for (const { p } of members) {
-    if (p.slot !== null && p.slot < SHEETS * 8 && !taken.has(p.slot)) taken.add(p.slot);
+    if (p.slot !== null && p.slot < SHEETS * PER && !taken.has(p.slot)) taken.add(p.slot);
     else p.slot = null;
   }
   let free = 0;
   for (const { p } of members) {
     if (p.slot !== null) continue;
     while (taken.has(free)) free++;
-    if (free < SHEETS * 8) { p.slot = free; taken.add(free); }
+    if (free < SHEETS * PER) { p.slot = free; taken.add(free); }
   }
   const sheets = [];
   for (let n = 0; n < SHEETS; n++) {
-    const here = members.filter(m => m.p.slot !== null && Math.floor(m.p.slot / 8) === n);
+    const here = members.filter(m => m.p.slot !== null && Math.floor(m.p.slot / PER) === n);
     if (!here.length) continue;
-    const canvas = Object.assign(document.createElement("canvas"), { width: 4 * CELL_W, height: 2 * CELL_H });
+    const canvas = Object.assign(document.createElement("canvas"), { width: PER / 2 * CELL_W, height: 2 * CELL_H });
     const g = canvas.getContext("2d");
     g.fillStyle = "#000"; g.fillRect(0, 0, canvas.width, canvas.height);
     g.imageSmoothingQuality = "high";
-    for (const { p, bitmap } of here) g.drawImage(bitmap, (p.slot % 4) * CELL_W, Math.floor(p.slot % 8 / 4) * CELL_H, CELL_W, CELL_H);
+    for (const { p, bitmap } of here) g.drawImage(bitmap, (p.slot % PER % 3) * CELL_W, Math.floor(p.slot % PER / 3) * CELL_H, CELL_W, CELL_H);
     sheets.push({ name: "sheet" + (n + 1) + ".jpg", blob: await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.92)) });
   }
   return sheets;
@@ -1388,6 +1392,7 @@ async function upload() {
     for (const path of gone) tree.push({ path, mode: "100644", type: "blob", sha: null });
     const pictures = tree.length ? (await github("/git/trees", "POST", { base_tree: before, tree })).sha : before;
     if (pictures !== before) version = pictures.slice(0, 12);
+    sheetVersions = Array.from({ length: SHEETS }, (_, i) => { const made = tree.find(x => x.path === "sheet" + (i + 1) + ".jpg"); return made ? made.sha.slice(0, 12) : ""; });
     const list = listText();
     tree.push({ path: "posters.txt", mode: "100644", type: "blob", content: list });
     // only the file on your PC publishes the manager, so an old or altered online copy never replaces it

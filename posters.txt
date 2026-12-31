@@ -3,7 +3,9 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | 1ccdac0d8f22
+version | 27f39454bf65
+layout | 6
+sheets | 7e06cd9c53a1,b8edf5fa5180,f47e53ab71aa,,,,,,,,
 admin1 | ～添Knox沐～ | on | 1 | 5
 admin2 | Lɪαm | on | 1 | 10
 admin3 | Mr 3 | on | 1 | 12
