@@ -320,13 +320,13 @@ async function copyTo(f, target) {
 
 /* ---- undo (changes not uploaded yet) ---- */
 function remember() {
-  past.push({ frames: frames.map(f => ({ ...f, pics: f.pics.map(p => ({ ...p })) })), wheel: JSON.stringify(wheel), members: JSON.stringify(members) });
+  past.push({ frames: frames.map(f => ({ ...f, pics: f.pics.map(p => ({ ...p })) })), wheel: JSON.stringify(wheel), members: JSON.stringify(members), who: Object.entries(art).map(([k, a]) => [k, a.who]) });
   if (past.length > 30) past.shift();
 }
 function undo() {
   const last = past.pop();
   if (!last) return;
-  frames = last.frames; wheel = JSON.parse(last.wheel); members = JSON.parse(last.members); list = Math.min(list, wheel.length - 1);
+  frames = last.frames; wheel = JSON.parse(last.wheel); members = JSON.parse(last.members); for (const [k, who] of last.who || []) if (art[k] && art[k].who !== who) { art[k].who = who; art[k].dirty = true; } list = Math.min(list, wheel.length - 1);
   draw();
 }
 
@@ -491,6 +491,21 @@ function iconPicker(key) {
     input, button(row ? "Change icon" : "Upload icon", () => input.click()),
     row && button("Remove icon", () => { remember(); members.splice(members.indexOf(row), 1); draw(); }));
 }
+/* the new name goes everywhere the old one was: its people, its icon and every tick */
+function renameList() {
+  const old = group, name = tabless(prompt("New name for " + old + ":", old) || "").replace(/[@#|]/g, "").slice(0, 20).trim();
+  if (!name || name === old) return;
+  if (people().concat([["list", "list"], ["icon", "icon"]]).some(x => x[0] !== old && (x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase()))) return say("There is already a list with that name.");
+  remember();
+  for (const m of members) {
+    if (m.group === old) m.group = name;
+    if ((m.group === "list" || m.group === "icon") && m.name === old) m.name = name;
+  }
+  const retick = who => (who || "").split("\t").map(x => x === "@" + old ? "@" + name : x).join("\t");
+  for (const a of Object.values(art)) if (a.who && retick(a.who) !== a.who) { a.who = retick(a.who); a.dirty = true; }
+  for (const l of wheel) if (l.only) l.only = retick(l.only);
+  group = name; draw();
+}
 function membersPage() {
   if (!people().some(x => x[0] === group)) group = "staff";
   const own = !PEOPLE.some(x => x[0] === group);
@@ -502,6 +517,7 @@ function membersPage() {
   };
   const tabs = el("div", { className: "row" }, ...people().map(([key, title]) => button(title + " (" + members.filter(m => m.group === key).length + ")", () => { group = key; draw(); }, { className: key === group ? "on" : "" })),
     button("+ New list", newList),
+    own && button("Rename list", renameList),
     own && button("Delete list", () => { if (!confirm("Delete the list " + group + "?")) return; remember(); members = members.filter(m => m.group !== group && !((m.group === "list" || m.group === "icon") && m.name === group)); group = "staff"; draw(); }));
   const note = group === "staff" ? "Staff get their rank in the world from this list." : "Everyone here has this as their rank, with its icon over their head. Tick it on a card, logo or wheel list to keep that for them.";
   const today = new Date().toISOString().slice(0, 10);

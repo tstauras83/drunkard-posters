@@ -1,5 +1,5 @@
 # name | version
-brand1 | 1 | Welcome to Pour Descisions! | Pour Descisions | @staff	@Pour Descisions	tstauras83	redux~	SpulX	fláshbáck
+brand1 | 1 | Welcome to Pour Decisions! | Pour Decisions | @staff	@Pour Decisions	tstauras83	redux~	SpulX	fláshbáck
 b1spawn | 69b88d981fef
 b1stage | 54a59ff10a75
 b1cards | 0deae2c7dff0
