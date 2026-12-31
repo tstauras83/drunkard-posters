@@ -434,9 +434,11 @@ async function loadMembers() {
   if (repo() && $("token").value.trim()) await Promise.all(members.filter(m => m.group === "icon").map(async m => {
     try {
       const answer = await fetch("https://api.github.com/repos/" + repo() + "/contents/icon" + m.rank + ".png", { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
-      if (answer.ok) iconFiles[m.until] = { url: URL.createObjectURL(await answer.blob()) };
+      if (answer.ok) { const source = await answer.blob(); iconFiles[m.until] = { source, url: URL.createObjectURL(source) }; }
     } catch (e) {}
   }));
+  // icons uploaded before the sheet existed: count as a change, so the next upload makes it
+  if (Object.keys(iconFiles).length && !(await onGitHub("iconsheet.png"))) membersWas = "";
 }
 let iconFiles = {};   // version -> { blob (only a new one), url }
 const newIcons = () => members.filter(m => m.group === "icon" && iconFiles[m.until] && iconFiles[m.until].blob).map(m => ({ name: "icon" + m.rank + ".png", blob: iconFiles[m.until].blob }));
@@ -537,12 +539,62 @@ async function loadGames() {
   const text = await remoteText("games.txt");
   loadedGames = text === null ? null : tidy(text);
   art = parseGames(text);
+  const unpacked = text && needsSheets(text);
+  if (unpacked) art[unpacked].dirty = true;   // uploaded before the sheets existed: the next upload makes them
   if (repo() && $("token").value.trim()) await Promise.all(Object.entries(art).filter(([key]) => SLOTS[key].file).map(async ([key, a]) => {
     try {
       const answer = await fetch("https://api.github.com/repos/" + repo() + "/contents/" + SLOTS[key].file, { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
-      if (answer.ok) a.url = URL.createObjectURL(await answer.blob());
+      if (answer.ok) { a.source = await answer.blob(); a.url = URL.createObjectURL(a.source); }
     } catch (e) {}
   }));
+}
+/* the world downloads one sheet instead of many pictures: VRChat allows one every 5 seconds. The world cuts them at these places */
+async function onGitHub(path) {
+  try { return (await fetch("https://api.github.com/repos/" + repo() + "/contents/" + path, { cache: "no-store", headers: auth() })).ok; } catch (e) { return true; }
+}
+function needsSheets(text) {
+  const has = key => new RegExp("^" + key + " \\|", "m").test(text);
+  return Object.keys(art).filter(k => SLOTS[k].file && !/spawn$/.test(k)).find(k => !has(/^b\d/.test(k) ? k.slice(0, 2) + "sheet" : /^(back|card\d)/.test(k) ? "sheetcards" : "sheetlogos"));
+}
+function sheetPlans() {
+  const cards = ["back1", "back2", "back3", "back4", "card1", "card2", "card3", "card4", "card5", "card6", "card7", "card8"];
+  const logos = [["cardlogo", 0, 0, 1024, 512], ["tablelogo", 1024, 0, 512, 512]];
+  for (let i = 1; i <= 8; i++) { const c = i + 2; logos.push(["logo" + i, c % 4 * 512, Math.floor(c / 4) * 512, 512, art["logo" + i] && art["logo" + i].extra === "0" ? 256 : 512]); }
+  const plans = [{ key: "sheetcards", file: "cardsheet.jpg", parts: cards.map((k, c) => [k, c % 4 * 512, Math.floor(c / 4) * 586, 512, 586]) }, { key: "sheetlogos", file: "logosheet.png", parts: logos }];
+  for (let n = 1; n <= BRANDS; n++) plans.push({ key: "b" + n + "sheet", file: "brand" + n + "sheet.png", parts: [["b" + n + "stage", 0, 0, 1024, 683], ["b" + n + "cards", 1024, 0, 1024, 512], ["b" + n + "pool", 1024, 512, 512, 512], ["b" + n + "back", 1536, 512, 512, 586]] });
+  return plans;
+}
+async function pack(file, parts) {
+  const c = sheet(Math.max(...parts.map(p => p[1] + p[3])), Math.max(...parts.map(p => p[2] + p[4]))), ctx = c.getContext("2d");
+  for (const [blob, x, y, w, h] of parts) ctx.drawImage(await createImageBitmap(blob), x, y, w, h);
+  return new Promise(done => c.toBlob(done, file.endsWith("jpg") ? "image/jpeg" : "image/png", .92));
+}
+async function artSheets() {
+  const out = [];
+  for (const plan of sheetPlans()) {
+    const parts = [];
+    for (const [k, ...at] of plan.parts) {
+      const a = art[k];
+      if (!a || a.removed) continue;
+      let blob = a.blob || a.source;
+      if (!blob) {
+        const answer = await fetch("https://api.github.com/repos/" + repo() + "/contents/" + SLOTS[k].file, { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
+        if (!answer.ok) throw new Error("Couldn't load " + SLOTS[k].file + " to pack it. Try again.");
+        blob = await answer.blob();
+      }
+      parts.push([blob, ...at]);
+    }
+    if (parts.length) out.push({ key: plan.key, file: plan.file, blob: await pack(plan.file, parts) });
+  }
+  return out;
+}
+async function iconSheet() {
+  const parts = [];
+  for (const m of members) {
+    const f = m.group === "icon" && iconFiles[m.until], i = +m.rank - 1;
+    if (f && (f.blob || f.source)) parts.push([f.blob || f.source, i % 4 * 256, Math.floor(i / 4) * 256, 256, 256]);
+  }
+  return parts.length ? pack("iconsheet.png", parts) : null;
 }
 const gamesChanged = () => Object.keys(art).filter(k => art[k].blob || art[k].removed || art[k].dirty);
 const gamesText = versions => "# name | version\n" + Object.entries(versions).map(([k, v]) => [k, v, ...(SLOTS[k].added ? [art[k].extra, art[k].title.replace(/[|\r\n]/g, " ").trim(), art[k].who] : [])].join(" | ")).join("\n") + "\n";
@@ -1055,11 +1107,13 @@ async function changes() {
   for (const x of fresh()) files.push({ name: x.path, bytes: new Uint8Array(await x.blob.arrayBuffer()) });
   for (const x of sheets) files.push({ name: x.name, bytes: new Uint8Array(await x.blob.arrayBuffer()) });
   if (wheelDirty()) files.push({ name: "wheel.txt", bytes: new TextEncoder().encode(wheelText()) });
-  if (membersDirty()) { files.push({ name: "members.txt", bytes: new TextEncoder().encode(membersText()) }); for (const i of newIcons()) files.push({ name: i.name, bytes: new Uint8Array(await i.blob.arrayBuffer()) }); }
+  if (membersDirty()) { files.push({ name: "members.txt", bytes: new TextEncoder().encode(membersText()) }); for (const i of newIcons()) files.push({ name: i.name, bytes: new Uint8Array(await i.blob.arrayBuffer()) }); const icons = await iconSheet(); if (icons) files.push({ name: "iconsheet.png", bytes: new Uint8Array(await icons.arrayBuffer()) }); }
   if (gamesChanged().length) {
     const versions = {};
     for (const [k, a] of Object.entries(art)) if (!a.removed) { versions[k] = a.blob ? Date.now().toString(36) : a.version; if (a.blob) files.push({ name: SLOTS[k].file, bytes: new Uint8Array(await a.blob.arrayBuffer()) }); }
-    files.push({ name: "games.txt", bytes: new TextEncoder().encode(gamesText(versions)) });
+    let lines = "";
+    for (const s of await artSheets()) { files.push({ name: s.file, bytes: new Uint8Array(await s.blob.arrayBuffer()) }); lines += s.key + " | " + Date.now().toString(36) + "\n"; }
+    files.push({ name: "games.txt", bytes: new TextEncoder().encode(gamesText(versions) + lines) });
   }
   return zip(files);
 }
@@ -1259,6 +1313,11 @@ async function upload() {
         const made = await github("/git/blobs", "POST", { content: await base64(i.blob), encoding: "base64" });
         tree.push({ path: i.name, mode: "100644", type: "blob", sha: made.sha });
       }
+      const icons = await iconSheet();
+      if (icons) {
+        const made = await github("/git/blobs", "POST", { content: await base64(icons), encoding: "base64" });
+        tree.push({ path: "iconsheet.png", mode: "100644", type: "blob", sha: made.sha });
+      }
     }
     let games = null;
     if (changed.length) {
@@ -1271,7 +1330,14 @@ async function upload() {
         tree.push({ path: SLOTS[k].file, mode: "100644", type: "blob", sha: made.sha });
         versions[k] = made.sha.slice(0, 12);
       }
-      games = gamesText(versions);
+      let sheetLines = "";
+      say("Packing the picture sheets…");
+      for (const s of await artSheets()) {
+        const made = await github("/git/blobs", "POST", { content: await base64(s.blob), encoding: "base64" });
+        tree.push({ path: s.file, mode: "100644", type: "blob", sha: made.sha });
+        sheetLines += s.key + " | " + made.sha.slice(0, 12) + "\n";
+      }
+      games = gamesText(versions) + sheetLines;
       tree.push({ path: "games.txt", mode: "100644", type: "blob", content: games });
       const there = (await github("/git/trees/" + before)).tree.map(x => x.path);
       for (const k of changed) if (art[k].removed && there.includes(SLOTS[k].file)) tree.push({ path: SLOTS[k].file, mode: "100644", type: "blob", sha: null });
