@@ -3,7 +3,7 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | d6c6d5d435f7
+version | 9cf9a639bb61
 admin1 | ～添Knox沐～ | on | 1 | 5
 admin2 |  | off | 1 | 
 admin3 |  | off | 1 | 
@@ -14,4 +14,14 @@ ad2 | Sylviajie | on | 3 | 1,7,8
 ad3 | hayakazekun | on | 1 | 2
 ad4 | The Pour Decisions | on | 2 | 3,6
 ad5 | Cinema | on | 1 | 4
+upstairs1 |  | off | 1 | 
+upstairs2 |  | off | 1 | 
+club1 |  | off | 1 | 
+club2 |  | off | 1 | 
+club3 |  | off | 1 | 
+club4 |  | off | 1 | 
+private-a1 |  | off | 1 | 
+private-a2 |  | off | 1 | 
+private-b1 |  | off | 1 | 
+private-b2 |  | off | 1 | 
 text | ad4 | 2 | Drunkard
