@@ -359,7 +359,7 @@ function addFrame(prefix) {
 function putBack(f) { remember(); frames[frames.indexOf(f)] = { ...f, gone: false }; selected = f.name; draw(); }
 const removedRow = names => { const list = frames.filter(f => f.gone && names(f)); return list.length ? el("div", { className: "row" }, el("span", { className: "tag", textContent: "Removed:" }), ...list.map(f => button("Put back " + f.name, () => putBack(f)))) : null; };
 const roomPrefixes = () => ROOMS.flatMap(r => Object.values(r.sides));
-const NAMES = { members: "Members", cards: "Card backs", tables: "Table logos", history: "History", wheel: "Wheel lists", settings: "Settings", other: "Other frames" };
+const NAMES = { members: "Members", cards: "Card backs", tables: "Table logos", brands: "Partner brands", history: "History", wheel: "Wheel lists", settings: "Settings", other: "Other frames" };
 
 /* ---- wheel lists ---- */
 const BUILT = "## NORMAL\n[me] TAKE A SHOT => 干一杯烈酒\nPLAYER ON YOUR LEFT DRINKS => 你左边的人喝\nPLAYER ON YOUR RIGHT DRINKS => 你右边的人喝\n[me] FINISH A QUARTER OF YOUR DRINK => 喝掉杯中的四分之一\nDARE, OR DRINK TWICE => 大冒险，不敢就喝两口\n[me] DRINK, SPIN AGAIN => 喝一口，再转一次\n[all] EVERYONE DRINKS => 全场一起喝\n[all] EVERYONE DRINKS X2 => 全场喝两次\n[me] TAKE TWO SIPS => 喝两小口\n[me] PICK A MATE: YOU BOTH DRINK => 选个酒友：你俩一起喝\nGIVE AWAY A SHOT => 指定一个人干一杯\n[me] CHUG 5 SECONDS => 连喝 5 秒\n[me] DRINK WITH A BUDDY => 找个朋友一起喝\nTRUTH, OR TAKE A SHOT => 真心话，不说就干一杯\n[others] EVERYONE BUT YOU DRINKS => 除了你，全场都喝\n[others] YOUR FRIENDS DRINK => 你的朋友们喝\nSING A LINE, OR DRINK => 唱一句歌，不唱就喝\nSMALLEST AVATAR DRINKS => 角色最小的人喝\nTALLEST AVATAR DRINKS => 角色最高的人喝\nLAST ONE TO JUMP DRINKS => 最后跳起来的人喝\nTELL A JOKE. NOBODY LAUGHS? DRINK => 讲个笑话，没人笑就喝\nDANCE 10 SECONDS, OR DRINK => 跳舞 10 秒，不跳就喝\nMAKE A RULE. WHO BREAKS IT DRINKS => 定一条规则，谁犯规谁喝\nNEWEST PLAYER HERE DRINKS => 最晚来的人喝\nNEVER HAVE I EVER: ONE ROUND => 玩一轮“我从来没有”\nSTARING CONTEST: LOSER DRINKS => 对视比赛，输的人喝\nROCK PAPER SCISSORS: LOSER DRINKS => 石头剪刀布，输的人喝\nWHOEVER HAS AN EMPTY GLASS REFILLS => 杯子空了的人去倒满\n[me] MAKE A TOAST, THEN DRINK => 说句祝酒词，然后喝\nSWAP AVATARS, OR DRINK => 换个角色，不换就喝\nTALK WITH AN ACCENT, OR DRINK => 换个口音说话，不然就喝\n[all] CHEERS! EVERYONE TAKES A SIP => 干杯！每人喝一小口\nSAFE! NOBODY DRINKS => 安全！谁都不用喝\nPICK WHO SPINS NEXT => 选下一个转的人\nCOMPLIMENT SOMEONE, OR DRINK => 夸一个人，不夸就喝\n[me] WATER BREAK: DRINK SOME WATER => 休息一下：喝点水\n## 18+\n[me] TAKE A SHOT => 干一杯烈酒\n[all] EVERYONE DRINKS => 全场一起喝\n[others] EVERYONE BUT YOU DRINKS => 除了你，全场都喝\nWHO HERE WOULD YOU DATE? OR DRINK => 在场的人你想和谁约会？不说就喝\nYOUR WORST DATE STORY, OR A SHOT => 讲最糟的约会，不讲就干一杯\nYOUR BODY COUNT, OR TWO SHOTS => 说出你睡过几个人，不说喝两杯\nTELL YOUR BIGGEST TURN-ON, OR DRINK => 说出最让你心动的点，不说就喝\nTELL YOUR BIGGEST TURN-OFF, OR DRINK => 说出最让你下头的点，不说就喝\nFLIRT WITH THE PLAYER ON YOUR LEFT => 和你左边的人调情\nFLIRT WITH THE PLAYER ON YOUR RIGHT => 和你右边的人调情\nBEST PICKUP LINE, OR DRINK => 说句最好的搭讪话，不说就喝\nWORST PICKUP LINE, OR DRINK => 说句最烂的搭讪话，不说就喝\nKISS, MARRY, AVOID: PICK 3 HERE => 亲、嫁、躲：在场选三个人\nWHO HERE KISSES BEST? POINT => 谁最会接吻？指出来\nANYONE WHO KISSED AN EX DRINKS => 和前任复合亲过的人喝\nSINGLES DRINK => 单身的人喝\nTAKEN? YOU DRINK => 有对象的人喝\nSENT A SPICY PIC BEFORE? DRINK => 发过性感照片的人喝\nDATED SOMEONE FROM VRCHAT? DRINK => 和 VRChat 上的人交往过？喝\nWEIRDEST PLACE YOU DID IT, OR DRINK => 在哪做过最离谱？不说就喝\nLAP DANCE IN VR, OR A SHOT => 在 VR 里跳段艳舞，不跳就干一杯\nYOUR LAST CRUSH, OR A SHOT => 上一个暗恋的人是谁？不说就干一杯\nSAY SOMETHING DIRTY, OR DRINK => 说句露骨的话，不说就喝\nWHISPER A SECRET TO SOMEONE, OR DRINK => 悄悄告诉一个人秘密，不说就喝\nHOTTEST AVATAR HERE GIVES A SHOT => 最性感的角色指定一人干杯\n[me] PICK A DATE: YOU BOTH TAKE A SHOT => 选个约会对象：你俩各干一杯\nLAST TIME YOU GOT LUCKY, OR DRINK => 上次亲热是什么时候？不说就喝\nRATE YOUR LAST KISS 1-10, OR DRINK => 给上一个吻打 1 到 10 分，不打就喝\nTRUTH, SPICY ONLY, OR TWO SHOTS => 大尺度真心话，不说喝两杯\nDARE, SPICY ONLY, OR TWO SHOTS => 大尺度大冒险，不敢喝两杯\nNEVER HAVE I EVER, SPICY: ONE ROUND => 玩一轮大尺度“我从来没有”\nMOAN, OR TAKE A SHOT => 娇喘一声，不敢就干一杯\nWHO WOULD SURVIVE A NIGHT WITH YOU? => 谁能陪你撑过一整晚？\n[me] TOO SHY? TAKE TWO SIPS => 太害羞？喝两小口\n[all] CHEERS TO BAD DECISIONS: ALL DRINK => 敬糟糕的决定：全场一起喝\nSAFE! KEEP YOUR SECRETS => 安全！秘密自己留着\n";
@@ -415,13 +415,45 @@ function parseMembers(text) {
   }
   return out;
 }
-const membersText = () => "# group, name, rank, until\n" + members.filter(m => tabless(m.name)).map(m => [m.group, tabless(m.name), m.group === "staff" ? m.rank || "340" : "", m.until].join("\t")).join("\n") + "\n";
+const membersText = () => "# group, name, rank, until\n" + members.filter(m => tabless(m.name)).map(m => [m.group, tabless(m.name), m.group === "staff" ? m.rank || "340" : m.group === "icon" ? m.rank : "", m.until].join("\t")).join("\n") + "\n";
 const membersDirty = () => membersText() !== membersWas;
 async function loadMembers() {
   const text = await remoteText("members.txt");
   loadedMembers = text === null ? null : tidy(text);
   members = parseMembers(text);
   membersWas = membersText();
+  if (repo() && $("token").value.trim()) await Promise.all(members.filter(m => m.group === "icon").map(async m => {
+    try {
+      const answer = await fetch("https://api.github.com/repos/" + repo() + "/contents/icon" + m.rank + ".png", { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
+      if (answer.ok) iconFiles[m.until] = { url: URL.createObjectURL(await answer.blob()) };
+    } catch (e) {}
+  }));
+}
+let iconFiles = {};   // version -> { blob (only a new one), url }
+const newIcons = () => members.filter(m => m.group === "icon" && iconFiles[m.until] && iconFiles[m.until].blob).map(m => ({ name: "icon" + m.rank + ".png", blob: iconFiles[m.until].blob }));
+async function setIcon(key, file) {
+  if (!file) return;
+  try {
+    const image = await createImageBitmap(file), c = sheet(256, 256), k = Math.min(256 / image.width, 256 / image.height);
+    c.getContext("2d").drawImage(image, (256 - image.width * k) / 2, (256 - image.height * k) / 2, image.width * k, image.height * k);
+    const blob = await new Promise(done => c.toBlob(done, "image/png"));
+    const row = members.find(m => m.group === "icon" && m.name === key);
+    const place = row ? row.rank : ["1", "2", "3", "4", "5", "6", "7", "8"].find(n => !members.some(m => m.group === "icon" && m.rank === n));
+    if (!place) return say("There is room for 8 icons. Remove one first.");
+    remember();
+    const version = Date.now().toString(36);
+    iconFiles[version] = { blob, url: URL.createObjectURL(blob) };
+    if (row) row.until = version; else members.push({ group: "icon", name: key, rank: place, until: version });
+    draw();
+  } catch (e) { say("Couldn't read that picture."); }
+}
+function iconPicker(key) {
+  const row = members.find(m => m.group === "icon" && m.name === key);
+  const input = el("input", { type: "file", accept: "image/*", hidden: true, onchange: e => setIcon(key, e.target.files[0]) });
+  return el("div", { className: "row", style: "margin-bottom:12px" },
+    row && el("img", { src: (iconFiles[row.until] && iconFiles[row.until].url) || base() + "icon" + row.rank + ".png?" + row.until, alt: "", style: "width:56px;height:56px;object-fit:contain" }),
+    input, button(row ? "Change icon" : "Upload icon", () => input.click()),
+    row && button("Remove icon", () => { remember(); members.splice(members.indexOf(row), 1); draw(); }));
 }
 function membersPage() {
   if (!people().some(x => x[0] === group)) group = "staff";
@@ -429,13 +461,13 @@ function membersPage() {
   const newList = () => {
     const name = tabless(prompt("Name of the new list:") || "").replace(/[|@#]/g, "").slice(0, 20).trim();
     if (!name) return;
-    if (people().concat([["list", "list"]]).some(x => x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase())) return say("There is already a list with that name.");
+    if (people().concat([["list", "list"], ["icon", "icon"]]).some(x => x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase())) return say("There is already a list with that name.");
     remember(); members.push({ group: "list", name, rank: "", until: "" }); group = name; draw();
   };
   const tabs = el("div", { className: "row" }, ...people().map(([key, title]) => button(title + " (" + members.filter(m => m.group === key).length + ")", () => { group = key; draw(); }, { className: key === group ? "on" : "" })),
     button("+ New list", newList),
-    own && button("Delete list", () => { if (!confirm("Delete the list " + group + "?")) return; remember(); members = members.filter(m => m.group !== group && !(m.group === "list" && m.name === group)); group = "staff"; draw(); }));
-  const note = group === "staff" ? "Staff get their rank in the world from this list." : "Tick this group on a card, logo or wheel list to give it to everyone here.";
+    own && button("Delete list", () => { if (!confirm("Delete the list " + group + "?")) return; remember(); members = members.filter(m => m.group !== group && !((m.group === "list" || m.group === "icon") && m.name === group)); group = "staff"; draw(); }));
+  const note = group === "staff" ? "Staff get their rank in the world from this list." : "Everyone here has this as their rank, with its icon over their head. Tick it on a card, logo or wheel list to keep that for them.";
   const today = new Date().toISOString().slice(0, 10);
   const rows = members.filter(m => m.group === group).map(m => {
     const name = el("input", { value: m.name, placeholder: "VRChat name, exactly as in the game" });
@@ -454,7 +486,7 @@ function membersPage() {
   });
   const add = names => { remember(); for (const n of names) members.push({ group, name: n, rank: group === "staff" ? "340" : "", until: "" }); draw(); };
   const many = el("textarea", { placeholder: "Paste many names, one per line" });
-  return [tabs, el("p", { textContent: note + " Anyone can read this list on your page." }), ...rows,
+  return [tabs, el("p", { textContent: note + " Anyone can read this list on your page." }), group !== "staff" && iconPicker(group), ...rows,
     el("div", { className: "row" }, button("+ Add person", () => add([""]))), el("p", {}, many),
     button("Add pasted names", () => { const names = many.value.split("\n").map(tabless).filter(n => n && !members.some(m => m.group === group && m.name === n)); if (names.length) add(names); })];
 }
@@ -473,7 +505,13 @@ const EXTRA = 8, STYLES = ["Neon", "Ink", "Hologram", "Bottle"];
 for (const k of ["back1", "back2", "back3", "back4"]) SLOTS[k].fill = true;
 for (let i = 1; i <= EXTRA; i++) {
   SLOTS["card" + i] = { file: "card" + i + ".jpg", w: 512, h: 586, fill: true, added: true };
-  SLOTS["logo" + i] = { file: "logo" + i + ".png", h: 512, added: true, get w() { const a = art["logo" + i]; return a && a.extra === "1" ? 512 : 1024; } };
+}
+/* partner brands: one line with the names, and a picture for each part */
+const BRANDS = 4;
+const PARTS = [["spawn", "Spawn hall logo", "png", 1024, 733], ["stage", "Stage logo", "png", 1024, 683], ["cards", "Card table logo", "png", 1024, 512], ["pool", "Pool and beer pong logo", "png", 512, 512], ["back", "Card back", "jpg", 512, 586]];
+for (let n = 1; n <= BRANDS; n++) {
+  SLOTS["brand" + n] = { added: true };
+  for (const [part, title, type, w, h] of PARTS) SLOTS["b" + n + part] = { title, file: "brand" + n + part + "." + type, w, h, fill: type === "jpg" };
 }
 
 function parseGames(text) {
@@ -489,7 +527,7 @@ async function loadGames() {
   const text = await remoteText("games.txt");
   loadedGames = text === null ? null : tidy(text);
   art = parseGames(text);
-  if (repo() && $("token").value.trim()) await Promise.all(Object.entries(art).map(async ([key, a]) => {
+  if (repo() && $("token").value.trim()) await Promise.all(Object.entries(art).filter(([key]) => SLOTS[key].file).map(async ([key, a]) => {
     try {
       const answer = await fetch("https://api.github.com/repos/" + repo() + "/contents/" + SLOTS[key].file, { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
       if (answer.ok) a.url = URL.createObjectURL(await answer.blob());
@@ -531,17 +569,17 @@ function namesBox(value, set) {
   for (const x of ticks) x[2].onchange = () => { before(); changed(); };
   return el("div", { style: "display:flex;flex-direction:column;gap:6px" }, el("div", { className: "row" }, ...ticks.map(([key, title, tick]) => el("label", {}, tick, " " + title))), box);
 }
-/* added cards (kind "card") and logos for one sort of table (kind "logo", extra "0" card tables, "1" pool and pong) */
+/* added cards */
 function added(kind, extra) {
   const keys = Array.from({ length: EXTRA }, (x, i) => kind + (i + 1));
-  const mine = keys.filter(k => art[k] && (extra === null || art[k].extra === extra));
+  const mine = keys.filter(k => art[k]);
   const free = keys.find(k => !art[k]) || keys.find(k => art[k].removed);
-  const word = kind === "card" ? "card" : "logo";
+  const word = "card";
   const picker = (onFile) => { const input = el("input", { type: "file", accept: "image/*", hidden: true, onchange: e => onFile(e.target.files[0]) }); return input; };
   const create = picker(async file => {
     if (!file) return;
     const before = art[free];
-    art[free] = { version: before && before.version, extra: extra === null ? "0" : extra, title: word.toUpperCase() + " " + free.slice(4), who: "" };
+    art[free] = { version: before && before.version, extra: "0", title: word.toUpperCase() + " " + free.slice(4), who: "" };
     await setArt(free, file);
     if (!art[free].blob) { if (before) art[free] = before; else delete art[free]; draw(); }
   });
@@ -550,10 +588,10 @@ function added(kind, extra) {
     const input = picker(file => setArt(k, file));
     const name = el("input", { value: a.title, maxLength: 24, placeholder: "Name" });
     name.oninput = () => { a.title = name.value; change(); };
-    const style = kind === "card" && el("select", {}, ...STYLES.map((t, i) => el("option", { value: String(i), textContent: "Fronts: " + t })));
-    if (style) { style.value = a.extra; style.onchange = () => { a.extra = style.value; change(); }; }
+    const style = el("select", {}, ...STYLES.map((t, i) => el("option", { value: String(i), textContent: "Fronts: " + t })));
+    { style.value = a.extra; style.onchange = () => { a.extra = style.value; change(); }; }
     return el("div", { className: "card" + (a.blob || a.dirty ? " changed" : ""), style: "display:flex;flex-direction:column;gap:8px;cursor:default" },
-      el("img", { src: custom(k) || "", alt: "", style: "width:100%;aspect-ratio:" + (kind === "card" ? "512/586" : extra === "1" ? "1" : "2") + ";object-fit:contain;border-radius:8px" }),
+      el("img", { src: custom(k) || "", alt: "", style: "width:100%;aspect-ratio:512/586;object-fit:contain;border-radius:8px" }),
       name, style, namesBox(a.who, v => { a.who = v; change(); }), input,
       el("div", { className: "row" }, button("Replace", () => input.click()),
         button("Delete", () => { if (!confirm("Delete " + (a.title || k) + "?")) return; if (a.version) a.removed = true; else delete art[k]; draw(); })));
@@ -593,9 +631,39 @@ function tableShot([name, title], key) {
 function tablesPage() {
   const block = (key, tables, note) => el("section", {}, el("h3", { textContent: SLOTS[key].title }), el("p", { textContent: note }), artButtons(key),
     el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:10px" }, ...tables.map(t => tableShot(t, key))));
-  const more = extra => el("section", {}, el("p", { textContent: "More logos to choose on the panel at spawn. Names limit who can choose one." }), added("logo", extra));
-  return [block("cardlogo", CARD_TABLES, "In the middle of all three card tables. Roulette is played on the same tables. A wide picture, twice as wide as tall, best with a see-through background."), more("0"),
-    block("tablelogo", OTHER_TABLES, "On the cloth of the pool tables and on both beer pong tables. Square picture, best with a see-through background."), more("1")];
+  return [block("cardlogo", CARD_TABLES, "In the middle of all three card tables. Roulette is played on the same tables. A wide picture, twice as wide as tall, best with a see-through background."),
+    block("tablelogo", OTHER_TABLES, "On the cloth of the pool tables and on both beer pong tables. Square picture, best with a see-through background.")];
+}
+
+/* ---- partner brands ---- */
+function brandsPage() {
+  const keys = Array.from({ length: BRANDS }, (x, i) => "brand" + (i + 1));
+  const free = keys.find(k => !art[k]);
+  const dropAll = k => {
+    for (const key of [k, ...PARTS.map(p => "b" + k.slice(5) + p[0])]) if (art[key]) { if (art[key].version) art[key] = { ...art[key], removed: true, blob: null }; else delete art[key]; }
+    draw();
+  };
+  const block = k => {
+    const a = art[k], change = () => { a.dirty = true; badge(); };
+    const field = (value, set, placeholder, max) => { const input = el("input", { value, placeholder, maxLength: max }); input.oninput = () => { set(input.value.replace(/[|\r\n]/g, " ")); change(); }; return input; };
+    const names = namesBox(a.who, v => { a.who = v; change(); });
+    names.querySelector("textarea").placeholder = "Names, one per line. Admins can always switch";
+    return el("section", {}, el("h3", { textContent: a.title || k }),
+      el("div", { className: "row" }, field(a.title, v => a.title = v.trim() ? v : "Partner " + k.slice(5), "Brand name", 24), field(a.extra, v => a.extra = v, "Welcome title, e.g. WELCOME TO OUR CLUB", 40),
+        button("Delete brand", () => { if (confirm("Delete " + a.title + " and its pictures?")) dropAll(k); })),
+      el("p", { textContent: "Who else can switch to it in the world:" }), names,
+      el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:10px" }, ...PARTS.map(p => {
+        const key = "b" + k.slice(5) + p[0];
+        return el("div", { className: "card" + (art[key] && (art[key].blob || art[key].removed) ? " changed" : ""), style: "cursor:default" },
+          custom(key) ? el("img", { src: custom(key), alt: "", style: "width:100%;aspect-ratio:" + p[3] + "/" + p[4] + ";object-fit:contain;border-radius:8px" }) : el("p", { className: "tag", textContent: "Stays Drunkard" }),
+          el("p", { textContent: p[1] }), artButtons(key));
+      })));
+  };
+  return [el("p", { textContent: "A partner's branding for the whole world. Switch it on the panel at spawn; everyone sees it. A part without a picture stays Drunkard. Logos look best with a see-through background." }),
+    ...keys.filter(k => art[k] && !art[k].removed).map(block),
+    el("div", { className: "row" },
+      button("+ New brand", () => { art[free] = { version: "1", extra: "", title: "Partner " + free.slice(5), who: "", dirty: true }; draw(); }, { disabled: !free }),
+      ...keys.filter(k => art[k] && art[k].removed).map(k => button("Put back " + art[k].title, () => { for (const key of [k, ...PARTS.map(p => "b" + k.slice(5) + p[0])]) if (art[key]) art[key].removed = false; art[k].dirty = true; draw(); })))];
 }
 
 /* ---- drawing ---- */
@@ -724,7 +792,7 @@ function wheelPage() {
 }
 
 /* ---- history: every upload is a commit ---- */
-const OURS = () => new RegExp("^((posters|wheel|games|members)\\.txt|(back|card)\\d\\.jpg|((card|table)logo|logo\\d)\\.png|sheet\\d+\\.jpg|(" + [...new Set(frames.map(f => f.name))].join("|") + ")(_\\d+)?\\.(jpg|png))$", "i");
+const OURS = () => new RegExp("^((posters|wheel|games|members)\\.txt|(back|card)\\d\\.jpg|((card|table)logo|logo\\d|icon\\d)\\.png|brand\\d[a-z]+\\.(png|jpg)|sheet\\d+\\.jpg|(" + [...new Set(frames.map(f => f.name))].join("|") + ")(_\\d+)?\\.(jpg|png))$", "i");
 
 function historyPage() {
   const box = el("div", {}, "Loading…");
@@ -773,7 +841,7 @@ function drawNow() {
   for (const id of ["brightness", "glitch"]) $(id + "Out").textContent = $(id).value + "%";
   const others = frames.filter(f => !roomPrefixes().includes(groupOf(f)) && !f.gone);
   const entries = [["Posters by room", ROOMS.map(r => [r.key, r.title, Object.values(r.sides).flatMap(membersOf).filter(f => f.on).length || ""]).concat(others.length ? [["other", NAMES.other, ""]] : [])],
-    ["Games", [["wheel", NAMES.wheel, ""], ["cards", NAMES.cards, ""], ["tables", NAMES.tables, ""]]], ["People", [["members", NAMES.members, ""]]], ["Page", [["history", NAMES.history, ""], ["settings", NAMES.settings, ""]]]];
+    ["Games", [["wheel", NAMES.wheel, ""], ["cards", NAMES.cards, ""], ["tables", NAMES.tables, ""], ["brands", NAMES.brands, ""]]], ["People", [["members", NAMES.members, ""]]], ["Page", [["history", NAMES.history, ""], ["settings", NAMES.settings, ""]]]];
   $("nav").replaceChildren(...entries.flatMap(([head, items]) => [el("h2", { textContent: head }), ...items.map(([key, title, n]) =>
     el("button", { className: key === view ? "on" : "", onclick: () => { view = key; say(""); draw(); } }, title, el("span", { className: "tag", textContent: n })))]));
   const room = ROOMS.find(r => r.key === view);
@@ -781,7 +849,7 @@ function drawNow() {
   $("settings").hidden = view !== "settings";
   const scroll = scrollY;
   $("page").replaceChildren(...(room ? roomPage(Object.entries(room.sides).map(([t, p]) => [t, membersOf(p)])) :
-    view === "other" ? roomPage([["", others]]) : view === "wheel" ? wheelPage() : view === "members" ? membersPage() : view === "cards" ? cardsPage() : view === "tables" ? tablesPage() : view === "history" ? historyPage() : []));
+    view === "other" ? roomPage([["", others]]) : view === "wheel" ? wheelPage() : view === "members" ? membersPage() : view === "cards" ? cardsPage() : view === "tables" ? tablesPage() : view === "brands" ? brandsPage() : view === "history" ? historyPage() : []));
   scrollTo(0, scroll);
   badge();
 }
@@ -970,7 +1038,7 @@ async function changes() {
   for (const x of fresh()) files.push({ name: x.path, bytes: new Uint8Array(await x.blob.arrayBuffer()) });
   for (const x of sheets) files.push({ name: x.name, bytes: new Uint8Array(await x.blob.arrayBuffer()) });
   if (wheelDirty()) files.push({ name: "wheel.txt", bytes: new TextEncoder().encode(wheelText()) });
-  if (membersDirty()) files.push({ name: "members.txt", bytes: new TextEncoder().encode(membersText()) });
+  if (membersDirty()) { files.push({ name: "members.txt", bytes: new TextEncoder().encode(membersText()) }); for (const i of newIcons()) files.push({ name: i.name, bytes: new Uint8Array(await i.blob.arrayBuffer()) }); }
   if (gamesChanged().length) {
     const versions = {};
     for (const [k, a] of Object.entries(art)) if (!a.removed) { versions[k] = a.blob ? Date.now().toString(36) : a.version; if (a.blob) files.push({ name: SLOTS[k].file, bytes: new Uint8Array(await a.blob.arrayBuffer()) }); }
@@ -1168,7 +1236,13 @@ async function upload() {
     };
     await Promise.all([worker(), worker(), worker()]);
     if (words !== null) tree.push({ path: "wheel.txt", mode: "100644", type: "blob", content: words });
-    if (people !== null) tree.push({ path: "members.txt", mode: "100644", type: "blob", content: people });
+    if (people !== null) {
+      tree.push({ path: "members.txt", mode: "100644", type: "blob", content: people });
+      for (const i of newIcons()) {
+        const made = await github("/git/blobs", "POST", { content: await base64(i.blob), encoding: "base64" });
+        tree.push({ path: i.name, mode: "100644", type: "blob", sha: made.sha });
+      }
+    }
     let games = null;
     if (changed.length) {
       const versions = {};
