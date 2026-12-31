@@ -6,3 +6,6 @@ staff	Tadahitori	440
 staff	星墨墨_ʀʏᴀɴ	440	
 list	Pour Descisions		
 Pour Descisions	redux~		
+Pour Descisions	SpulX		
+Pour Descisions	fláshbáck		
+icon	Pour Descisions	1	mybgiyye
