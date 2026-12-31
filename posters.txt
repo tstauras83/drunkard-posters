@@ -3,11 +3,11 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | d9e50634e378
+version | 0f323493cea5
 admin1 | ～添Knox沐～ | on | 1 | 5
-admin2 |  | off | 1 | 
+admin2 | Lɪαm | on | 1 | 10
 admin3 |  | off | 1 | 
-admin4 |  | off | 1 | 
+admin4 | Tadahitori | on | 1 | 11
 admin5 |  | off | 1 | 
 ad1 | BEBE CARROT | on | 2 | 9,0
 ad2 | Sylviajie | on | 3 | 1,7,8
