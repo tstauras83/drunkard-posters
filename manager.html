@@ -798,9 +798,9 @@ function paint(box, p) {
 
 function card(f) {
   const art = el("div", { className: "art" });
-  paint(art, f.pics[0]);
+  paint(art, f.pics[f.shown]);   // the tile follows the picture picked in the editor
   const c = el("div", { className: "card" + (f.name === selected ? " sel" : "") + (f.on ? "" : " off") + (f.pics.some(p => p.blob) ? " changed" : "") },
-    art, el("div", { className: "foot" }, el("b", { textContent: f.name }), el("span", { className: "tag", textContent: isEmpty(f) ? "empty" : (f.on ? "on" : "off") + (f.pics.length > 1 ? " · " + f.pics.length : "") })));
+    art, el("div", { className: "foot" }, el("b", { textContent: f.name }), el("span", { className: "tag", textContent: isEmpty(f) ? "empty" : (f.on ? "on" : "off") + (f.pics.length > 1 ? " · " + (f.shown + 1) + "/" + f.pics.length : "") })));
   c.onclick = () => { selected = f.name; draw(); };
   c.ondblclick = () => choose(f, false);
   c.ondragover = e => { e.preventDefault(); c.classList.add("over"); };
