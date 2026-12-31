@@ -3,9 +3,9 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | fc637ba346ba
+version | 4d7f5aa42d8c
 layout | 6
-sheets | 11f7ae40a8a5,dbef60298850,f47e53ab71aa,,,,,,,,
+sheets | 11f7ae40a8a5,e739a94243d5,5c00e6213ec8,0e5e589b4ff8,,,,,,,
 admin1 | ～添Knox沐～ | on | 1 | 5
 admin2 | Lɪαm | on | 1 | 10
 admin3 | Mr 3 | on | 1 | 12
@@ -14,20 +14,20 @@ admin5 |  | off | 1 |
 ad1 | BEBE CARROT | on | 1 | 0
 ad2 | Sylviajie | on | 1 | 8
 ad3 | hayakazekun | on | 1 | 2
-ad4 | The Pour Decisions | on | 2 | 3,6
+ad4 | Drunkard | on | 2 | 6,3
 ad5 | Cinema | on | 1 | 4
-upstairs1 |  | off | 1 | 
-upstairs2 |  | off | 1 | 
-club1 |  | off | 1 | 
-club2 |  | off | 1 | 
-club3 |  | off | 1 | 
-club4 |  | off | 1 | 
+upstairs1 |  | on | 1 | 9
+upstairs2 |  | on | 1 | 13
+club1 |  | on | 1 | 14
+club2 |  | on | 1 | 15
+club3 |  | on | 1 | 16
+club4 |  | on | 1 | 17
 private-a1 |  | off | 1 | 
 private-a2 |  | off | 1 | 
 private-b1 |  | off | 1 | 
 private-b2 |  | off | 1 | 
 stairs1 |  | on | 1 | 1
 stairs2 |  | on | 1 | 7
-club5 |  | off | 1 | 
-club6 |  | off | 1 | 
-text | ad4 | 2 | Drunkard
+club5 |  | on | 1 | 18
+club6 |  | on | 1 | 19
+text | ad4 | 2 | The Pour Decisions
