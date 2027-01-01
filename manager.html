@@ -451,7 +451,7 @@ function parseMembers(text) {
   return out;
 }
 const listOff = key => members.some(m => m.group === "off" && m.name === key);
-const membersText = () => "# group, name, rank, until\n" + members.filter(m => tabless(m.name)).map(m => m.group === "off" ? "#off-list\t" + m.name : (listOff(m.group === "list" || m.group === "icon" ? m.name : m.group) ? OFF : "") + [m.group, tabless(m.name), m.group === "staff" ? m.rank || "340" : m.group === "icon" ? m.rank : "", m.until, ...(m.group === "icon" && m.anim ? ["1"] : isPass(m) && m.months > 0 ? [m.months] : [])].join("\t")).join("\n") + "\n";
+const membersText = () => "# group, name, rank, until\n" + members.filter(m => tabless(m.name)).map(m => m.group === "off" ? "#off-list\t" + m.name : (listOff(m.group === "list" || m.group === "icon" ? m.name : m.group) ? OFF : "") + [m.group, tabless(m.name), m.group === "staff" ? m.rank || "340" : ["icon", "founder", "fame"].includes(m.group) ? m.rank : "", m.until, ...(m.group === "icon" && m.anim ? ["1"] : isPass(m) && m.months > 0 ? [m.months] : [])].join("\t")).join("\n") + "\n";
 const membersDirty = () => membersText() !== membersWas;
 async function loadMembers() {
   const text = await remoteText("members.txt");
@@ -535,8 +535,11 @@ const same = (a, b) => tabless(a).toLowerCase() === tabless(b).toLowerCase();
 /* months in a row, set by hand on the VIP and supporter lists. The world makes these lists from them, so nobody else may use the names */
 const STREAKS = [["streak1", "Bronze streak (1 month)"], ["streak3", "Silver streak (3 months)"], ["streak6", "Gold streak (6 months)"]];
 const isPass = m => m.group === "vip" || m.group === "supporter";
-const taken = (name, but) => people().concat([["list", "list"], ["icon", "icon"]], STREAKS).some(x => x[0] !== but && (x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase()));
-const isPerson = m => !["list", "icon", "off"].includes(m.group);
+/* not lists of people with an icon: numbers for the first passes, the top spenders, and the next event. They go on the TV in the spawn hall */
+const SPECIAL = [["founder", "Founders"], ["fame", "Hall of fame"], ["event", "Event"]];
+const GONE = "-";   // a founder who was taken off: the number stays used
+const taken = (name, but) => people().concat([["list", "list"], ["icon", "icon"], ["founders", "founders"]], STREAKS, SPECIAL).some(x => x[0] !== but && (x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase()));
+const isPerson = m => !["list", "icon", "off", "event", "founders"].includes(m.group) && m.name !== GONE;
 /* the other lists of this person: press one to put them on it or take them off. Staff ranks are only given on the staff list */
 function alsoOn(m) {
   if (!tabless(m.name)) return null;
@@ -551,9 +554,56 @@ function alsoOn(m) {
   });
   return el("div", { className: "also" }, el("span", { className: "tag", textContent: "Also:" }), staff && el("span", { className: "chip", textContent: staff.rank === "dev" ? "Dev" : (RANKS.find(r => r[0] === (staff.rank || "340")) || ["", "Staff"])[1] }), ...chips);
 }
+const founderPlaces = () => { const row = members.find(m => m.group === "founders"); return Math.max(1, Math.min(100, parseInt(row ? row.name : "20", 10) || 20)); };
+const lastFounder = () => Math.max(0, ...members.filter(m => m.group === "founder").map(m => +m.rank || 0));
+function foundersPage() {
+  const places = el("input", { type: "number", min: 1, max: 100, value: founderPlaces(), style: "width:80px" });
+  places.onchange = () => {
+    const want = Math.max(1, Math.min(100, parseInt(places.value, 10) || 20));
+    if (want < lastFounder()) { say("Number " + lastFounder() + " is already given, so there can't be fewer places than that."); places.value = founderPlaces(); return; }
+    remember(); const row = members.find(m => m.group === "founders");
+    if (row) row.name = String(want); else members.push({ group: "founders", name: String(want), rank: "", until: "" });
+    draw();
+  };
+  const onPage = m => parseMembers(loadedMembers || "").some(o => o.group === "founder" && o.rank === m.rank);
+  const rows = members.filter(m => m.group === "founder").sort((a, b) => a.rank - b.rank).map(m => {
+    const number = el("span", { className: "chip", textContent: "#" + m.rank });
+    if (m.name === GONE) return el("div", { className: "row", style: "margin-bottom:8px" }, number, el("span", { className: "tag", textContent: "Taken off. The number stays used." }));
+    const name = el("input", { value: m.name, placeholder: "VRChat name, exactly as in the game", onfocus: remember });
+    name.oninput = () => { m.name = name.value; badge(); };
+    return el("div", { className: "row", style: "margin-bottom:8px" }, number, name,
+      button("✕", () => { remember(); if (onPage(m)) m.name = GONE; else members.splice(members.indexOf(m), 1); draw(); }, { title: "Take them off" }));
+  });
+  const full = lastFounder() >= founderPlaces();
+  return [el("p", { textContent: "The first people who bought a pass, each with their own number. They show on the TV in the spawn hall. A number that was uploaded once is never given to somebody else." }),
+    el("div", { className: "row", style: "margin-bottom:12px" }, el("span", { className: "tag", textContent: "How many founders" }), places), ...rows,
+    el("div", { className: "row" }, button("+ Add founder", () => { remember(); members.push({ group: "founder", name: "", rank: String(lastFounder() + 1), until: "" }); draw(); }, { disabled: full }),
+      full && el("span", { className: "tag", textContent: "All " + founderPlaces() + " founder numbers are given." }))];
+}
+function famePage() {
+  return [el("p", { textContent: "Your biggest supporters ever, place 1 to 10. They show on the TV in the spawn hall. Leave a place empty to hide it." }),
+    ...Array.from({ length: 10 }, (x, i) => String(i + 1)).map(place => {
+      const find = () => members.find(m => m.group === "fame" && m.rank === place);
+      const name = el("input", { value: find() ? find().name : "", placeholder: "VRChat name", onfocus: remember });
+      name.oninput = () => { const row = find(); if (row) row.name = name.value; else members.push({ group: "fame", name: name.value, rank: place, until: "" }); badge(); };
+      return el("div", { className: "row", style: "margin-bottom:8px" }, el("span", { className: "chip", textContent: place }), name);
+    })];
+}
+function eventPage() {
+  const row = members.find(m => m.group === "event"), two = n => String(n).padStart(2, "0");
+  const when = row && row.until ? new Date(row.until + "Z") : null, good = when && !isNaN(when);
+  const set = part => { const now = members.find(m => m.group === "event"); if (now) Object.assign(now, part); else members.push({ group: "event", name: "Event", rank: "", until: "", ...part }); badge(); };
+  const name = el("input", { value: row ? row.name : "", maxLength: 40, placeholder: "Name of the event", onfocus: remember });
+  name.oninput = () => set({ name: name.value });
+  const time = el("input", { type: "datetime-local", value: good ? when.getFullYear() + "-" + two(when.getMonth() + 1) + "-" + two(when.getDate()) + "T" + two(when.getHours()) + ":" + two(when.getMinutes()) : "" });
+  time.onchange = () => { remember(); set({ until: time.value ? new Date(time.value).toISOString().slice(0, 16) : "" }); draw(); };
+  return [el("p", { textContent: "The TV in the spawn hall counts down to this moment. After that it disappears by itself. Enter your own local time: everyone sees the same countdown, wherever they live." }),
+    el("div", { className: "row" }, name, time, good && when < new Date() && el("span", { className: "warn", textContent: "over" }),
+      row && button("Remove event", () => { remember(); members = members.filter(m => m.group !== "event"); draw(); }))];
+}
 function membersPage() {
-  if (!people().some(x => x[0] === group)) group = "staff";
-  const own = !PEOPLE.some(x => x[0] === group);
+  if (!people().concat(SPECIAL).some(x => x[0] === group)) group = "staff";
+  const own = !PEOPLE.concat(SPECIAL).some(x => x[0] === group);
   const newList = () => {
     const name = tabless(prompt("Name of the new list:") || "").replace(/[|@#]/g, "").slice(0, 20).trim();
     if (!name) return;
@@ -567,9 +617,11 @@ function membersPage() {
     draw();
   };
   const tabs = el("div", { className: "row" }, ...people().map(([key, title]) => button(title + " (" + (members.filter(m => m.group === key && !(key === "staff" && same(m.name, DEV))).length + (key === "staff" ? 1 : 0)) + ")", () => { group = key; draw(); }, { className: (key === group ? "on" : "") + (listOff(key) ? " isoff" : "") })),
+    ...SPECIAL.map(([key, title]) => button(title + (key === "event" ? "" : " (" + members.filter(m => m.group === key && tabless(m.name) && m.name !== GONE).length + ")"), () => { group = key; draw(); }, { className: key === group ? "on" : "" })),
     button("+ New list", newList),
     own && button("Rename list", renameList),
     own && button("Delete list", () => { if (!confirm("Delete the list " + group + "?")) return; remember(); members = members.filter(m => m.group !== group && !((m.group === "list" || m.group === "icon" || m.group === "off") && m.name === group)); group = "staff"; draw(); }));
+  if (SPECIAL.some(x => x[0] === group)) return [tabs, ...(group === "founder" ? foundersPage() : group === "fame" ? famePage() : eventPage())];
   const note = group === "staff" ? "Staff get their rank in the world from this list." : "Everyone here gets this list's icon over their head. Tick the list on a card, logo or wheel list to keep that for them.";
   const today = new Date().toISOString().slice(0, 10);
   const top = group === "staff" && el("div", { className: "row dev" }, el("input", { value: DEV, disabled: true }), el("span", { className: "chip", textContent: "DEV" }),
