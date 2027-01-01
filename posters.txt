@@ -18,7 +18,7 @@ ad4 | Drunkard | on | 2 | 6,3
 ad5 | Cinema | on | 1 | 4
 upstairs1 |  | on | 1 | 9
 upstairs2 |  | on | 1 | 13
-club1 | KilljoyEve | on | 2 | 14,21
+club1 |  | on | 2 | 14,21
 club2 |  | on | 1 | 15
 club3 |  | on | 2 | 16,22
 club4 |  | on | 1 | 17
