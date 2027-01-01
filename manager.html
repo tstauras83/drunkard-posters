@@ -45,6 +45,8 @@ aside > .art.drag { cursor:move; }
 .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 .row button.on { background:var(--violet); border-color:var(--pink); }
 aside label { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.dev { border:1px solid var(--cyan); border-radius:10px; padding:10px; box-shadow:0 0 14px #05fdff44; } .dev > .chip { color:var(--cyan); font-weight:900; font-style:italic; text-shadow:0 0 10px var(--cyan); } .dev input:disabled { opacity:1; color:#fff; font-weight:600; }
+.also { display:flex; gap:6px; flex-wrap:wrap; align-items:center; flex-basis:100%; margin:0 0 6px 2px; } .also .chip { font-size:12px; padding:3px 10px; border-radius:99px; min-height:0; } .also button.chip:not(.on) { color:var(--dim); background:none; } .also span.chip { border:1px solid var(--cyan); color:var(--cyan); }
 .wall { background:radial-gradient(circle at 50% 30%,#3a2a55,#120d20); border-radius:8px; padding:16px; text-align:center; flex:none; }
 .wall > div { display:inline-block; width:90px; }
 .wall .art { width:100%; border:5px solid #111; border-radius:2px; box-shadow:0 0 22px #ff02ff99; }
@@ -431,6 +433,7 @@ async function loadWheel() {
 
 /* ---- members: staff, VIPs and supporters. The file is public, so it holds names, groups, staff ranks and end dates only ---- */
 const PEOPLE = [["staff", "Staff"], ["vip", "VIP"], ["supporter", "Supporters"]];
+const DEV = "tstauras83";   // built into the world above everybody; nothing on this page can change it
 const RANKS = [["260", "DJ"], ["340", "Mod"], ["440", "Admin"]];
 const people = () => PEOPLE.concat(members.filter(m => m.group === "list").map(m => [m.name, m.name]));
 let members = [], membersWas = "", loadedMembers = null, group = "staff";
@@ -528,6 +531,22 @@ function renameList() {
   for (const l of wheel) if (l.only) l.only = retick(l.only);
   group = name; draw();
 }
+const same = (a, b) => tabless(a).toLowerCase() === tabless(b).toLowerCase();
+const isPerson = m => !["list", "icon", "off"].includes(m.group);
+/* the other lists of this person: press one to put them on it or take them off. Staff ranks are only given on the staff list */
+function alsoOn(m) {
+  if (!tabless(m.name)) return null;
+  const staff = group !== "staff" && (same(m.name, DEV) ? { rank: "dev" } : members.find(o => o.group === "staff" && same(o.name, m.name)));
+  const chips = people().filter(([key]) => key !== "staff" && key !== group).map(([key, title]) => {
+    const on = members.some(o => o.group === key && same(o.name, m.name));
+    return button((on ? "✓ " : "") + title, () => {
+      remember();
+      if (on) members = members.filter(o => !(o.group === key && same(o.name, m.name))); else members.push({ group: key, name: tabless(m.name), rank: "", until: "" });
+      draw();
+    }, { className: "chip" + (on ? " on" : ""), title: on ? "Take them off " + title : "Put them on " + title + " too" });
+  });
+  return el("div", { className: "also" }, el("span", { className: "tag", textContent: "Also:" }), staff && el("span", { className: "chip", textContent: staff.rank === "dev" ? "Dev" : (RANKS.find(r => r[0] === (staff.rank || "340")) || ["", "Staff"])[1] }), ...chips);
+}
 function membersPage() {
   if (!people().some(x => x[0] === group)) group = "staff";
   const own = !PEOPLE.some(x => x[0] === group);
@@ -543,15 +562,20 @@ function membersPage() {
     if (on) members = members.filter(m => !(m.group === "off" && m.name === group)); else members.push({ group: "off", name: group, rank: "", until: "" });
     draw();
   };
-  const tabs = el("div", { className: "row" }, ...people().map(([key, title]) => button(title + " (" + members.filter(m => m.group === key).length + ")", () => { group = key; draw(); }, { className: (key === group ? "on" : "") + (listOff(key) ? " isoff" : "") })),
+  const tabs = el("div", { className: "row" }, ...people().map(([key, title]) => button(title + " (" + (members.filter(m => m.group === key && !(key === "staff" && same(m.name, DEV))).length + (key === "staff" ? 1 : 0)) + ")", () => { group = key; draw(); }, { className: (key === group ? "on" : "") + (listOff(key) ? " isoff" : "") })),
     button("+ New list", newList),
     own && button("Rename list", renameList),
     own && button("Delete list", () => { if (!confirm("Delete the list " + group + "?")) return; remember(); members = members.filter(m => m.group !== group && !((m.group === "list" || m.group === "icon" || m.group === "off") && m.name === group)); group = "staff"; draw(); }));
-  const note = group === "staff" ? "Staff get their rank in the world from this list." : "Everyone here has this as their rank, with its icon over their head. Tick it on a card, logo or wheel list to keep that for them.";
+  const note = group === "staff" ? "Staff get their rank in the world from this list." : "Everyone here gets this list's icon over their head. Tick the list on a card, logo or wheel list to keep that for them.";
   const today = new Date().toISOString().slice(0, 10);
+  const top = group === "staff" && el("div", { className: "row dev" }, el("input", { value: DEV, disabled: true }), el("span", { className: "chip", textContent: "DEV" }),
+    el("span", { className: "tag", textContent: "Always the top rank. Built into the world, can't be changed or removed." }), alsoOn({ group: "staff", name: DEV }));
   const rows = members.filter(m => m.group === group).map(m => {
     const name = el("input", { value: m.name, placeholder: "VRChat name, exactly as in the game" });
-    name.onfocus = remember; name.oninput = () => { m.name = name.value; badge(); };
+    // one person, one name: a new spelling goes to every list they are on
+    let was = m.name;
+    name.onfocus = () => { remember(); was = m.name; }; name.oninput = () => { m.name = name.value; badge(); };
+    name.onchange = () => { if (tabless(was) && tabless(m.name)) for (const o of members) if (isPerson(o) && o !== m && same(o.name, was)) o.name = m.name; draw(); };
     let rank = null;
     if (group === "staff") {
       rank = el("select", {}, ...RANKS.map(([v, t]) => el("option", { value: v, textContent: t })));
@@ -562,13 +586,16 @@ function membersPage() {
     until.onchange = () => { remember(); m.until = until.value; draw(); };
     return el("div", { className: "row", style: "margin-bottom:8px;flex-wrap:wrap" }, name, rank, el("span", { className: "tag", textContent: "until" }), until,
       m.until && m.until < today && el("span", { className: "warn", textContent: "ended" }),
-      button("✕", () => { remember(); members.splice(members.indexOf(m), 1); draw(); }));
+      button("✕", () => { remember(); members.splice(members.indexOf(m), 1); draw(); }, { title: "Take them off this list" }),
+      members.some(o => o !== m && o.group === group && tabless(m.name) && same(o.name, m.name)) && el("span", { className: "warn", textContent: "twice on this list" }),
+      group === "staff" && same(m.name, DEV) && el("span", { className: "warn", textContent: "already Dev, this line does nothing" }),
+      alsoOn(m));
   });
   const add = names => { remember(); for (const n of names) members.push({ group, name: n, rank: group === "staff" ? "340" : "", until: "" }); draw(); };
   const many = el("textarea", { placeholder: "Paste many names, one per line" });
-  return [tabs, toggle(!listOff(group), flip, "This list is on", "This list is off. The world leaves out its people and its icon."), el("p", { textContent: note + " Anyone can read this list on your page." }), group !== "staff" && iconPicker(group), ...rows,
+  return [tabs, toggle(!listOff(group), flip, "This list is on", "This list is off. The world leaves out its people and its icon."), el("p", { textContent: note + " Somebody can be on several lists and staff as well: all their icons show side by side. Anyone can read this list on your page." }), group !== "staff" && iconPicker(group), top, ...rows,
     el("div", { className: "row" }, button("+ Add person", () => add([""]))), el("p", {}, many),
-    button("Add pasted names", () => { const names = many.value.split("\n").map(tabless).filter(n => n && !members.some(m => m.group === group && m.name === n)); if (names.length) add(names); })];
+    button("Add pasted names", () => { const names = many.value.split("\n").map(tabless).filter(n => n && !members.some(m => m.group === group && same(m.name, n))); if (names.length) add([...new Map(names.map(n => [n.toLowerCase(), n])).values()]); })].filter(Boolean);
 }
 
 /* ---- card backs and table logos ---- */
