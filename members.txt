@@ -20,3 +20,4 @@ Wolf's Sanctuary	『Naki』
 Wolf's Sanctuary	Embey		
 Wolf's Sanctuary	ItsSkyyy		
 icon	Wolf's Sanctuary	2	mycl1syf	1
+staff	JustABox	260	
