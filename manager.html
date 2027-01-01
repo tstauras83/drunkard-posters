@@ -446,12 +446,12 @@ function parseMembers(text) {
     const [g, name, rank, until, anim] = line.replace(/\r/g, "").split("\t");
     if ((line || "").startsWith("#")) continue;
     if (g === "list" && name) out.push({ group: "list", name: name.trim(), rank: "", until: "" });
-    else if (g && !g.startsWith("#") && name) out.push({ group: g, name: name.trim(), rank: (rank || "").trim(), until: (until || "").trim(), anim: (anim || "").trim() });
+    else if (g && !g.startsWith("#") && name) out.push({ group: g, name: name.trim(), rank: (rank || "").trim(), until: (until || "").trim(), anim: g === "icon" ? (anim || "").trim() : "", months: g === "vip" || g === "supporter" ? Math.min(99, parseInt(anim, 10) || 0) : 0 });
   }
   return out;
 }
 const listOff = key => members.some(m => m.group === "off" && m.name === key);
-const membersText = () => "# group, name, rank, until\n" + members.filter(m => tabless(m.name)).map(m => m.group === "off" ? "#off-list\t" + m.name : (listOff(m.group === "list" || m.group === "icon" ? m.name : m.group) ? OFF : "") + [m.group, tabless(m.name), m.group === "staff" ? m.rank || "340" : m.group === "icon" ? m.rank : "", m.until, ...(m.group === "icon" && m.anim ? ["1"] : [])].join("\t")).join("\n") + "\n";
+const membersText = () => "# group, name, rank, until\n" + members.filter(m => tabless(m.name)).map(m => m.group === "off" ? "#off-list\t" + m.name : (listOff(m.group === "list" || m.group === "icon" ? m.name : m.group) ? OFF : "") + [m.group, tabless(m.name), m.group === "staff" ? m.rank || "340" : m.group === "icon" ? m.rank : "", m.until, ...(m.group === "icon" && m.anim ? ["1"] : isPass(m) && m.months > 0 ? [m.months] : [])].join("\t")).join("\n") + "\n";
 const membersDirty = () => membersText() !== membersWas;
 async function loadMembers() {
   const text = await remoteText("members.txt");
@@ -520,7 +520,7 @@ function iconPicker(key) {
 function renameList() {
   const old = group, name = tabless(prompt("New name for " + old + ":", old) || "").replace(/[@#|]/g, "").slice(0, 20).trim();
   if (!name || name === old) return;
-  if (people().concat([["list", "list"], ["icon", "icon"]]).some(x => x[0] !== old && (x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase()))) return say("There is already a list with that name.");
+  if (taken(name, old)) return say("There is already a list with that name.");
   remember();
   for (const m of members) {
     if (m.group === old) m.group = name;
@@ -532,6 +532,10 @@ function renameList() {
   group = name; draw();
 }
 const same = (a, b) => tabless(a).toLowerCase() === tabless(b).toLowerCase();
+/* months in a row, set by hand on the VIP and supporter lists. The world makes these lists from them, so nobody else may use the names */
+const STREAKS = [["streak1", "Bronze streak (1 month)"], ["streak3", "Silver streak (3 months)"], ["streak6", "Gold streak (6 months)"]];
+const isPass = m => m.group === "vip" || m.group === "supporter";
+const taken = (name, but) => people().concat([["list", "list"], ["icon", "icon"]], STREAKS).some(x => x[0] !== but && (x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase()));
 const isPerson = m => !["list", "icon", "off"].includes(m.group);
 /* the other lists of this person: press one to put them on it or take them off. Staff ranks are only given on the staff list */
 function alsoOn(m) {
@@ -553,7 +557,7 @@ function membersPage() {
   const newList = () => {
     const name = tabless(prompt("Name of the new list:") || "").replace(/[|@#]/g, "").slice(0, 20).trim();
     if (!name) return;
-    if (people().concat([["list", "list"], ["icon", "icon"]]).some(x => x[0].toLowerCase() === name.toLowerCase() || x[1].toLowerCase() === name.toLowerCase())) return say("There is already a list with that name.");
+    if (taken(name)) return say("There is already a list with that name.");
     remember(); members.push({ group: "list", name, rank: "", until: "" }); group = name; draw();
   };
   const flip = on => {
@@ -584,7 +588,9 @@ function membersPage() {
     }
     const until = el("input", { type: "date", value: m.until, title: "Ends after this day. Empty: no end" });
     until.onchange = () => { remember(); m.until = until.value; draw(); };
-    return el("div", { className: "row", style: "margin-bottom:8px;flex-wrap:wrap" }, name, rank, el("span", { className: "tag", textContent: "until" }), until,
+    const months = isPass(m) && el("input", { type: "number", min: 0, max: 99, value: m.months || 0, style: "width:64px", title: "Months in a row. 1, 3 and 6 give the bronze, silver and gold badge and card back" });
+    if (months) { months.onfocus = remember; months.onchange = () => { m.months = Math.max(0, Math.min(99, parseInt(months.value, 10) || 0)); months.value = m.months; badge(); }; }
+    return el("div", { className: "row", style: "margin-bottom:8px;flex-wrap:wrap" }, name, rank, el("span", { className: "tag", textContent: "until" }), until, months && el("span", { className: "tag", textContent: "months" }), months,
       m.until && m.until < today && el("span", { className: "warn", textContent: "ended" }),
       button("✕", () => { remember(); members.splice(members.indexOf(m), 1); draw(); }, { title: "Take them off this list" }),
       members.some(o => o !== m && o.group === group && tabless(m.name) && same(o.name, m.name)) && el("span", { className: "warn", textContent: "twice on this list" }),
@@ -725,7 +731,7 @@ function artButtons(key) {
 /* who may use something: nothing = everyone */
 function namesBox(value, set) {
   const have = value.split("\t").filter(Boolean);
-  const known = people();
+  const known = people().concat(STREAKS);
   for (const x of have) if (x.startsWith("@") && !known.some(k => "@" + k[0] === x)) known.push([x.slice(1), x.slice(1) + " (deleted list)"]);
   const ticks = known.map(([key, title]) => [key, title, el("input", { type: "checkbox", checked: have.includes("@" + key) })]);
   const column = "display:flex;flex-direction:column;gap:6px";
