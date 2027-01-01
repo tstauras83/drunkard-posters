@@ -14,3 +14,9 @@ staff	星墨墨_ʀʏᴀɴ	440
 #off Pour Decisions	KilljoyEve		
 #off Pour Decisions	RedcliF		
 #off-list	Pour Decisions
+list	Wolf's Sanctuary		
+Wolf's Sanctuary	RinkaMew		
+Wolf's Sanctuary	『Naki』		
+Wolf's Sanctuary	Embey		
+Wolf's Sanctuary	ItsSkyyy		
+icon	Wolf's Sanctuary	2	mycl1syf	1

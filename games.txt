@@ -5,4 +5,11 @@
 #off b1cards | 0deae2c7dff0
 #off b1pool | 841b15b7c275
 #off b1back | 758e113982a0
+brand2 | 1 | Welcome to Wolf's Sanctuary | Wolf's Sanctuary | @staff	@Wolf's Sanctuary
+b2spawn | d89140d8f494
+b2stage | dfa9e1aa9795
+b2cards | 27ec78fa9c52
+b2pool | 8e011b2ab557
+b2back | 77cea5ed3fc8
 #off b1sheet | ef2c2bb5ef44
+b2sheet | a41ab8ed2295
