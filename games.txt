@@ -11,9 +11,9 @@ b2stage | dfa9e1aa9795
 b2cards | 27ec78fa9c52
 b2pool | 8e011b2ab557
 b2back | 77cea5ed3fc8
-card1 | c2d6d4f0396a | 0 | Bronze | @streak1
-card2 | 43cef13d60ac | 1 | Silver | @streak1	@streak3
-card3 | 3e4bebd9c516 | 2 | Gold | @streak1	@streak3	@streak6
+card1 | c2d6d4f0396a | 0 | Bronze | @streak1	@streak3	@streak6
+card2 | 43cef13d60ac | 1 | Silver | @streak3	@streak6
+card3 | 3e4bebd9c516 | 2 | Gold | @streak6
 sheetcards | 8841525378a1
 #off b1sheet | ef2c2bb5ef44
 b2sheet | a41ab8ed2295
