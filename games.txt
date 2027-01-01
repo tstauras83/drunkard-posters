@@ -1,8 +1,8 @@
 # name | version
-brand1 | 1 | Welcome to Pour Decisions! | Pour Decisions | @staff	@Pour Decisions	tstauras83	redux~	SpulX	fláshbáck
-b1spawn | 69b88d981fef
-b1stage | 54a59ff10a75
-b1cards | 0deae2c7dff0
-b1pool | 841b15b7c275
-b1back | 758e113982a0
-b1sheet | ef2c2bb5ef44
+#off brand1 | 1 | Welcome to Pour Decisions! | Pour Decisions | @staff	@Pour Decisions	tstauras83	redux~	SpulX	fláshbáck
+#off b1spawn | 69b88d981fef
+#off b1stage | 54a59ff10a75
+#off b1cards | 0deae2c7dff0
+#off b1pool | 841b15b7c275
+#off b1back | 758e113982a0
+#off b1sheet | ef2c2bb5ef44
