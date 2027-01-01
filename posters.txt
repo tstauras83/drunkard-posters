@@ -18,16 +18,16 @@ ad4 | Drunkard | on | 2 | 6,3
 ad5 | Cinema | on | 1 | 4
 upstairs1 |  | on | 1 | 9
 upstairs2 |  | on | 1 | 13
-club1 |  | on | 2 | 14,21
-club2 |  | on | 3 | 15,24,25
-club3 |  | on | 3 | 16,22,23
-club4 |  | on | 1 | 17
+club1 | KilljoyEve | on | 2 | 14,21
+club2 | BESEN0K | on | 3 | 15,24,25
+club3 | redux~ | on | 3 | 16,22,23
+club4 | BEBE CARROT | on | 1 | 17
 private-a1 |  | off | 1 | 
 private-a2 |  | off | 1 | 
 private-b1 |  | off | 1 | 
 private-b2 |  | off | 1 | 
 stairs1 |  | on | 1 | 1
 stairs2 |  | on | 1 | 7
-club5 |  | on | 1 | 18
-club6 |  | on | 1 | 19
+club5 | ～添Knox沐～ | on | 1 | 18
+club6 | hayakazekun | on | 1 | 19
 text | ad4 | 2 | The Pour Decisions
