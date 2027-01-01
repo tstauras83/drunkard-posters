@@ -3,7 +3,7 @@ seconds | 8
 brightness | 100
 glitch | 100
 recheck | 300
-version | 018dc066bbff
+version | 4f2aacf3b4f5
 layout | 6
 sheets | 9706d3759faf,cb326d289f4c,b23621032386,d7cdf1672fb7,b914026e8002,,,,,,
 admin1 | ～添Knox沐～ | on | 1 | 5
