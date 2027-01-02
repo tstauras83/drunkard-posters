@@ -4,36 +4,39 @@ staff	Lɪαm	440
 staff	Mr 3	440	
 staff	Tadahitori	440	
 staff	星墨墨_ʀʏᴀɴ	440	
-list	Pour Decisions		
-Pour Decisions	redux~		
-Pour Decisions	SpulX		
-Pour Decisions	fláshbáck		
-icon	Pour Decisions	1	mybifrcs	1
-Pour Decisions	ΡURΡLE		
-Pour Decisions	BESEN0K		
-Pour Decisions	KilljoyEve		
-Pour Decisions	RedcliF		
-list	Wolf's Sanctuary		
-Wolf's Sanctuary	RinkaMew		
-Wolf's Sanctuary	『Naki』		
-Wolf's Sanctuary	Embey		
-Wolf's Sanctuary	ItsSkyyy		
-icon	Wolf's Sanctuary	2	mycl1syf	1
+#off list	Pour Decisions		
+#off Pour Decisions	redux~		
+#off Pour Decisions	SpulX		
+#off Pour Decisions	fláshbáck		
+#off icon	Pour Decisions	1	mybifrcs	1
+#off Pour Decisions	ΡURΡLE		
+#off Pour Decisions	BESEN0K		
+#off Pour Decisions	KilljoyEve		
+#off Pour Decisions	RedcliF		
+#off list	Wolf's Sanctuary		
+#off Wolf's Sanctuary	RinkaMew		
+#off Wolf's Sanctuary	『Naki』		
+#off Wolf's Sanctuary	Embey		
+#off Wolf's Sanctuary	ItsSkyyy		
+#off icon	Wolf's Sanctuary	2	mycl1syf	1
 staff	JustABox	260	
 vip	～添Knox沐～		
 vip	Lɪαm		
 vip	Mr 3		
 vip	Tadahitori		
 vip	星墨墨_ʀʏᴀɴ		
-Pour Decisions	tstauras83		
-Wolf's Sanctuary	tstauras83		
+#off Pour Decisions	tstauras83		
+#off Wolf's Sanctuary	tstauras83		
 fame	～添Knox沐～	1	
-Wolf's Sanctuary	ahricchi		
-Wolf's Sanctuary	Firebrew		
-Wolf's Sanctuary	Jennellyfish		
-Wolf's Sanctuary	KimchiSoju		
-Wolf's Sanctuary	JustABox		
-Wolf's Sanctuary	Rushound		
-list	Club MoonStar		
-icon	Club MoonStar	3	mydxa5nh	1
-Club MoonStar	Yona Phantom		
+#off Wolf's Sanctuary	ahricchi		
+#off Wolf's Sanctuary	Firebrew		
+#off Wolf's Sanctuary	Jennellyfish		
+#off Wolf's Sanctuary	KimchiSoju		
+#off Wolf's Sanctuary	JustABox		
+#off Wolf's Sanctuary	Rushound		
+#off list	Club MoonStar		
+#off icon	Club MoonStar	3	mydxa5nh	1
+#off Club MoonStar	Yona Phantom		
+#off-list	Club MoonStar
+#off-list	Wolf's Sanctuary
+#off-list	Pour Decisions
