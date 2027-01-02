@@ -1,3 +1,9 @@
 # name | version
 brand1 | 1 |  | My brand | 
 b1iconadmin | myeb6naz
+b1spawn | myebwpe2
+b1stage | myebwpe3
+b1cards | myebwpe4
+b1pool | myebwpe9
+b1back | myebwpe9
+b1sheet | myebwphu
