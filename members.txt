@@ -34,3 +34,6 @@ Wolf's Sanctuary	Jennellyfish
 Wolf's Sanctuary	KimchiSoju		
 Wolf's Sanctuary	JustABox		
 Wolf's Sanctuary	Rushound		
+list	Club MoonStar		
+icon	Club MoonStar	3	mydxa5nh	1
+Club MoonStar	Yona Phantom		
