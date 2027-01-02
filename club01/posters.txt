@@ -1,0 +1,32 @@
+# name | text on the plate (empty = leave as it is) | on or off | number of pictures | places on the sheets, or full
+seconds | 8
+brightness | 80
+glitch | 100
+recheck | 30
+version | myea617o
+layout | 6
+sheets | myeb6naz,myeb6naz,myeb6naz,myeb6naz,myeb6naz,myeb6naz,myeb6naz,myeb6naz,myeb6naz,myeb6naz,myeb6naz
+admin1 |  | off | 1 | 
+admin2 |  | off | 1 | 
+admin3 |  | off | 1 | 
+admin4 |  | on | 1 | 
+admin5 |  | off | 1 | 
+ad1 |  | on | 2 | 
+ad2 |  | off | 1 | 
+ad3 |  | off | 1 | 
+ad4 |  | off | 1 | 
+ad5 |  | off | 1 | 
+upstairs1 |  | off | 1 | 
+upstairs2 |  | off | 1 | 
+club1 |  | off | 1 | 
+club2 |  | off | 1 | 
+club3 |  | off | 1 | 
+club4 |  | off | 1 | 
+private-a1 |  | off | 1 | 
+private-a2 |  | off | 1 | 
+private-b1 |  | off | 1 | 
+private-b2 |  | off | 1 | 
+stairs1 |  | off | 1 | 
+stairs2 |  | off | 1 | 
+club5 |  | off | 1 | 
+club6 |  | off | 1 | 
